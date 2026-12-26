@@ -527,8 +527,9 @@ const familyOf = (p) => [p, ...unitsOf(p)];
 const yearSelect = (id, cur) => `<select id="${id}">${YEARS.map((l, i) => `<option value="${i + 1}" ${i + 1 === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 const fixYear = (y) => [1, 2, 3].includes(+y) ? +y : 1;
 /* Materie da mostrare per prime nel loro anno, in quest'ordine; le altre seguono in ordine alfabetico. */
-const FIRST = ['LINGUISTICA GENERALE'];
-const rank = (p) => { const i = FIRST.indexOf(p.name.trim().toUpperCase()); return i < 0 ? FIRST.length : i; };
+/* Ordine fisso delle materie, uguale negli elenchi e nella barra del progresso; le altre seguono in ordine alfabetico. */
+const FIRST = ['LINGUISTICA', 'GEOGRAFIA', 'LETTERATURA', 'LINGUA E TRADUZIONE'];
+const rank = (p) => { const i = FIRST.findIndex(k => p.name.trim().toUpperCase().startsWith(k)); return i < 0 ? FIRST.length : i; };
 /* Colori: ogni anno una famiglia (1° blu, 2° verde, 3° viola), ogni materia una sua tonalità. */
 const PALETTE = {
   1: { year: '#0867D9', subs: ['#2F5BEA', '#1AA3E0', '#0E8BA6', '#8A7CF8', '#3D7BC4', '#38B6F2'] },
@@ -1177,11 +1178,9 @@ const lessonPairs = (p) => (isContainer(p) ? unitsOf(p) : [p]).flatMap(u => less
 
 /* Progresso complessivo: un tratto per materia, colorato solo per la parte già imparata. */
 const BAR_COL = ['#FFA52E', '#4FD1A5', '#8FB3FF', '#E58CFF', '#FFE066', '#FF8A8A'];
-/* Solo i colori, senza nomi. Ordine fisso: Linguistica, Geografia, Letteratura, Lingua inglese, poi le eventuali altre materie. */
-const BAR_ORDER = ['LINGUISTICA', 'GEOGRAFIA', 'LETTERATURA', 'LINGUA E TRADUZIONE'];
-const barRank = (p) => { const i = BAR_ORDER.findIndex(k => p.name.trim().toUpperCase().startsWith(k)); return i < 0 ? BAR_ORDER.length : i; };
+/* Solo i colori, senza nomi, nello stesso ordine degli elenchi (byPriority). */
 function subjectBar(tops){
-  const t = [...tops].sort((a, b) => barRank(a) - barRank(b)).map(p => [p, totals(isContainer(p) ? unitsOf(p) : [p]).pct]);
+  const t = [...tops].sort(byPriority).map(p => [p, totals(isContainer(p) ? unitsOf(p) : [p]).pct]);
   return '<div class="sbar" role="img" aria-label="' + t.map(([p, n]) => esc(p.name) + ' ' + n + '%').join(', ') + '">' + t.map(([p, n], i) => '<span style="--c:' + BAR_COL[i % BAR_COL.length] + '"><i style="width:' + n + '%"></i></span>').join('') + '</div>';
 }
 function vHome(){
