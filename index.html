@@ -449,7 +449,14 @@ span.ltag{cursor:default}
 .exbox{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 .exbox button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:inherit;color:inherit}
 .exh{margin:0 0 8px;font:800 15px/1.2 "Nunito",system-ui,sans-serif;color:#8FB3FF}
-.oqans.exd summary{color:#8FB3FF}
+.oqtabs{display:flex;margin-top:6px;border-top:1px solid var(--line)}
+.oqtabs button{flex:1;min-height:46px;padding:12px 0 8px;border:0;border-bottom:3px solid transparent;background:none;text-align:left;cursor:pointer;font:800 15px/1.2 "Nunito",system-ui,sans-serif;color:var(--orange);touch-action:manipulation}
+.oqtabs button.exd{color:#8FB3FF}
+.oqtabs button::after{content:" ▾"}
+.oqtabs button[aria-expanded=true]{border-bottom-color:currentColor}
+.oqtabs button[aria-expanded=true]::after{content:" ▴"}
+.oqpane{padding-top:8px}
+.oqpane[hidden]{display:none}
 .exd .exbox{border-top:0;margin-top:0;padding-top:8px}
 .extabs,.exgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .extabs{grid-template-columns:repeat(3,auto)}
@@ -4375,16 +4382,17 @@ function vOpen(){
   const parent = p.parent ? packOf(p.parent) : null, mem = o.filter(q => q.mem === true).length;
   return `${parent ? back('openpart', parent.id) : back('open', p.id)}<p class="crumb">${parent ? esc(parent.name) + ' · ' : ''}Domande aperte</p><h2 class="title">${esc(p.name)}</h2>
   <p class="lede">${o.length} ${o.length === 1 ? 'domanda' : 'domande'} · ${mem} memorizzate. Tocca «Risposta» per aprirla; in fondo segna se l’hai memorizzata.</p>
-  ${o.map((q, i) => { const ex = openEx(p, q.q), k = 'oq-' + p.id + '-' + i; return `<article class="qcard openq">
+  ${o.map((q, i) => { const ex = openEx(p, q.q), k = 'oq-' + p.id + '-' + i, oE = ex && S.open.has(k + '-ex'), oR = S.open.has(k) && !oE; return `<article class="qcard openq">
     <p class="q">${i + 1}. ${esc(q.q)}</p>
     <div class="oqtags">${openLessonTag(p, q.q)}<span class="memtag${q.mem === true ? ' ok' : ''}">${q.mem === true ? '✓ Memorizzata' : 'Da memorizzare'}</span></div>
-    <details class="oqans" data-key="${k}" ${S.open.has(k) ? 'open' : ''}><summary>Risposta</summary>
+    <div class="oqtabs"><button data-act="oqtab" data-arg="${k}" aria-expanded="${oR}">Risposta</button>${ex ? `<button class="exd" data-act="oqtab" data-arg="${k}-ex" aria-expanded="${!!oE}">Esercizi</button>` : ''}</div>
+    <div class="oqpane" data-pane="${k}" ${oR ? '' : 'hidden'}>
       <div class="model"><p>${q.r ? esc(q.r) : 'Risposta in arrivo: la scrivo quando arrivano le dispense.'}</p></div>
       <div class="row memrow">
         <button class="btn ${q.mem === true ? 'primary' : 'ghost'}" data-act="omem" data-arg="${i}:1">✓ Memorizzata</button>
         <button class="btn ${q.mem === false ? 'primary' : 'ghost'}" data-act="omem" data-arg="${i}:0">Non memorizzata</button>
       </div>
-    </details>${ex ? `<details class="oqans exd" data-key="${k}-ex" ${S.open.has(k + '-ex') ? 'open' : ''}><summary>Esercizi</summary>${exBox(k, ex)}</details>` : ''}</article>`; }).join('')}`;
+    </div>${ex ? `<div class="oqpane exd" data-pane="${k}-ex" ${oE ? '' : 'hidden'}>${exBox(k, ex)}</div>` : ''}</article>`; }).join('')}`;
 }
 function lessonImages(p, n){
   const top = p.parent ? packOf(p.parent) : p;
@@ -4940,6 +4948,13 @@ const H = {
   /* domande chiuse di una parte: tutte, nell'ordine del paniere, correzione subito */
   pquiz(id){ const p = packOf(id); if (!p) return; S.pid = id; S.qtype = 'closed'; startQuiz('all'); },
   popen(id){ const p = packOf(id); if (!p) return; S.pid = id; S.qtype = 'open'; H.opentest(); },
+  /* Risposta ed Esercizi sulla stessa riga: se ne apre uno alla volta, senza ridisegnare la pagina. */
+  oqtab(k, el){
+    const art = el && el.closest('article'); if (!art) return;
+    const open = el.getAttribute('aria-expanded') !== 'true';
+    art.querySelectorAll('[data-act="oqtab"]').forEach(b => { const on = open && b === el; b.setAttribute('aria-expanded', on); on ? S.open.add(b.dataset.arg) : S.open.delete(b.dataset.arg); });
+    art.querySelectorAll('.oqpane').forEach(x => { x.hidden = !(open && x.dataset.pane === k); });
+  },
   omem(arg, el){
     const [i, v] = String(arg).split(':'), p = packOf(S.pid), q = p && (p.open || [])[+i]; if (!q) return;
     q.mem = v === '1'; savePack(p);
