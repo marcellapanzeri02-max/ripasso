@@ -448,7 +448,9 @@ span.ltag{cursor:default}
 .exrev .exbox{border-top:0;margin-top:0}
 .exbox{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 .exbox button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:inherit;color:inherit}
-.exh{margin:0 0 8px;font:800 15px/1.2 "Nunito",system-ui,sans-serif;color:var(--orange)}
+.exh{margin:0 0 8px;font:800 15px/1.2 "Nunito",system-ui,sans-serif;color:#8FB3FF}
+.oqans.exd summary{color:#8FB3FF}
+.exd .exbox{border-top:0;margin-top:0;padding-top:8px}
 .extabs,.exgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .extabs{grid-template-columns:repeat(3,auto)}
 .extabs .extab{font-size:14px;padding:0 6px;white-space:nowrap}
@@ -4350,7 +4352,7 @@ function exReview(q, pt){
 function exInner(k){
   if (EXS[k].exam) return exExamInner(EXS[k]);
   const { d, s } = EXS[k];
-  return `<p class="exh">Esercizi</p><div class="extabs">${Object.entries(EX_TYPES).map(([t, n]) => `<button class="extab${s && s.type === t ? ' on' : ''}" data-act="extype" data-arg="${t}" aria-expanded="${!!(s && s.type === t)}">${n}</button>`).join('')}</div>
+  return `<div class="extabs">${Object.entries(EX_TYPES).map(([t, n]) => `<button class="extab${s && s.type === t ? ' on' : ''}" data-act="extype" data-arg="${t}" aria-expanded="${!!(s && s.type === t)}">${n}</button>`).join('')}</div>
     ${s ? `<p class="exhelp">${EX_HELP[s.type]}</p>${exBody(d, s)}` : ''}`;
 }
 function exBox(k, d){
@@ -4382,7 +4384,7 @@ function vOpen(){
         <button class="btn ${q.mem === true ? 'primary' : 'ghost'}" data-act="omem" data-arg="${i}:1">✓ Memorizzata</button>
         <button class="btn ${q.mem === false ? 'primary' : 'ghost'}" data-act="omem" data-arg="${i}:0">Non memorizzata</button>
       </div>
-    </details>${ex ? exBox(k, ex) : ''}</article>`; }).join('')}`;
+    </details>${ex ? `<details class="oqans exd" data-key="${k}-ex" ${S.open.has(k + '-ex') ? 'open' : ''}><summary>Esercizi</summary>${exBox(k, ex)}</details>` : ''}</article>`; }).join('')}`;
 }
 function lessonImages(p, n){
   const top = p.parent ? packOf(p.parent) : p;
