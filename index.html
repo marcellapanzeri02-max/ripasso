@@ -150,6 +150,7 @@ textarea{resize:vertical;min-height:110px}
 .big{font-family:"Nunito",system-ui,sans-serif;font-size:84px;font-weight:800;margin:0;line-height:1}
 .big span{font-size:36px;color:var(--muted)}
 .yours{color:var(--bad);font-size:15px}
+.unsure{color:#FF5C5C!important}
 .hlt{color:var(--hl-ink);background:var(--hl);padding:0 .15em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
 #toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:.25s;max-width:calc(100% - 32px);text-align:center;z-index:10}
@@ -4327,6 +4328,9 @@ function exBody(d, s){
 }
 /* Domande aperte nella prova d'esame: stessi esercizi, senza correzione fino alla fine. */
 const EXAM_OPEN = 2, OPEN_PTS = 3;
+// Domande con risposta non confermata da eCampus: il testo si vede in rosso. Quando una è confermata, toglila da qui.
+const UNSURE = new Set(['Sono ritenuti i luoghi sacri nel mondo', 'I principali modelli relativi alla struttura di uso del territorio urbano sono', 'Secondo le stime dell’OMT, l’aumento dei flussi turistici nel 2025', 'Dispute di gestione in geografia politica, riguardano', 'Le strategie dei governi']);
+const unsure = (q) => UNSURE.has(q.q) ? ' unsure' : '';
 const examOpen = (p) => (isContainer(p) ? unitsOf(p) : [p]).flatMap(u => (u.open || []).filter(q => q.r && openEx(u, q.q)).map(q => ({ q: q.q, r: q.r, d: openEx(u, q.q) })));
 function exExam(d){
   const all = {};
@@ -4649,7 +4653,7 @@ function vQuiz(){
       <div class="kps">${pts}</div>
       <div class="model"><b>Risposta modello</b><p>${esc(q.r)}</p></div>
       <div class="row"><button class="btn primary" data-act="next">Avanti</button></div>`;
-    return `${top}<article class="qcard"><p class="q">${esc(q.q)}</p>${body}</article>`;
+    return `${top}<article class="qcard"><p class="q${unsure(q)}">${esc(q.q)}</p>${body}</article>`;
   }
   if (q.card) return `${top}
     <button class="flip ${s.flipped ? 'flipped' : ''}" data-act="flip" aria-label="Gira la flashcard" aria-pressed="${!!s.flipped}">
@@ -4706,7 +4710,7 @@ function vQuiz(){
       }
     }
   }
-  return `${top}<article class="qcard">${q.hint ? `<p class="note" style="margin:0 0 8px">${esc(q.hint)}</p>` : ''}<p class="q">${esc(q.q)}</p>${body}</article>`;
+  return `${top}<article class="qcard">${q.hint ? `<p class="note" style="margin:0 0 8px">${esc(q.hint)}</p>` : ''}<p class="q${unsure(q)}">${esc(q.q)}</p>${body}</article>`;
 }
 
 function vExamResults(s, p){
@@ -4722,7 +4726,7 @@ function vExamResults(s, p){
     <p class="lede" style="margin:12px auto 0">${msg}</p>
     <p class="note" style="text-align:center">Tempo usato: ${clock(used)} su ${EXAM_MIN}:00${skipped ? ` · ${skipped} ${skipped === 1 ? 'domanda senza risposta' : 'domande senza risposta'}` : ''}</p></div>
   ${open.length ? `<h3 class="sec">Domande aperte</h3>${open.map(q => exReview(q, dec(pts(q)))).join('')}` : ''}
-  ${wrong.length ? `<h3 class="sec">Da rivedere</h3><ol class="review">${wrong.map(r => { const q = itemsOf(s)[r.qi]; return `<li><p><b>${esc(q.q)}</b></p>${r.chosen != null ? `<p class="yours">La tua: ${esc(q.o[r.chosen])}</p>` : ''}<p class="ans">Giusta: <span class="hlt">${esc(q.o[q.a])}</span></p></li>`; }).join('')}</ol>` : ''}
+  ${wrong.length ? `<h3 class="sec">Da rivedere</h3><ol class="review">${wrong.map(r => { const q = itemsOf(s)[r.qi]; return `<li><p><b class="${unsure(q).trim()}">${esc(q.q)}</b></p>${r.chosen != null ? `<p class="yours">La tua: ${esc(q.o[r.chosen])}</p>` : ''}<p class="ans">Giusta: <span class="hlt">${esc(q.o[q.a])}</span></p></li>`; }).join('')}</ol>` : ''}
   <div class="row"><button class="btn primary" data-act="examall">Rifai la prova</button><button class="btn ghost" data-act="open" data-arg="${p.id}">Torna alla materia</button></div>`;
 }
 function vResults(){
@@ -4734,7 +4738,7 @@ function vResults(){
   const pct = graded.length ? right / graded.length : 0;
   const msg = !graded.length ? 'Sessione finita.' : pct >= 0.9 ? 'Ottimo, queste le sai.' : pct >= 0.6 ? 'Buona base: ripassa gli errori qui sotto.' : (s.items ? 'C’è ancora da lavorare: ripassa i termini qui sotto.' : 'C’è ancora da lavorare: ripassa gli errori qui sotto.');
   return `<div class="result"><p class="big">${right}<span>/${graded.length}</span></p><p class="lede" style="margin:12px auto 0">${msg}</p></div>
-  ${wrong.length ? `<h3 class="sec">Da rivedere</h3><ol class="review">${wrong.map(r => { const q = itemsOf(s)[r.qi]; return `<li><p><b>${esc(q.q)}</b></p>${isMC(q)
+  ${wrong.length ? `<h3 class="sec">Da rivedere</h3><ol class="review">${wrong.map(r => { const q = itemsOf(s)[r.qi]; return `<li><p><b class="${unsure(q).trim()}">${esc(q.q)}</b></p>${isMC(q)
       ? `${r.chosen != null ? `<p class="yours">La tua: ${esc(q.o[r.chosen])}</p>` : ''}<p class="ans">Giusta: <span class="hlt">${esc(q.o[q.a])}</span></p>`
       : (q.r ? `<p class="ans">${esc(q.r)}</p>` : '')}</li>`; }).join('')}</ol>` : ''}
   <div class="row">${wrong.length ? '<button class="btn primary" data-act="redo">Ripassa questi errori</button>' : ''}${['pre', 'lgloss'].includes(s.kind) ? '<button class="btn ghost" data-act="lesson">Torna alla lezione</button>' : `<button class="btn ghost" data-act="open" data-arg="${p.id}">Torna alla materia</button>`}</div>`;
