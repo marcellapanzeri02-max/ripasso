@@ -4408,10 +4408,16 @@ function lessonProgress(p, n){
   const seen = items.filter(x => x.s.t).length;
   return { L, qs, terms, imgs: lessonImages(p, n), total: items.length, viewed, ok, pct: items.length ? Math.round(seen / items.length * 100) : 0, done: items.length ? seen === items.length : viewed };
 }
+/* Domande aperte che trattano la lezione n (OPEN_LESSON), cercate in tutta la materia: [parte, domanda]. */
+function lessonOpen(p, n){
+  const top = p.parent ? packOf(p.parent) : p;
+  return (top ? familyOf(top) : [p]).flatMap(u => (u.open || []).filter(q => OPEN_LESSON[q.q] === n).map(q => [u, q]));
+}
+const openCount = (k) => `${k} ${k === 1 ? 'domanda aperta' : 'domande aperte'}`;
 function vLessons(pairs){
   const card = ([p, n]) => {
-    const { L, qs, terms, imgs, total, viewed, pct, done } = lessonProgress(p, n);
-    const what = [qs.length ? `${qs.length} ${qs.length === 1 ? 'domanda' : 'domande'}` : 'Domande in arrivo', terms.length ? `${terms.length} termini` : '', imgs.length ? 'spiegazione' : '', total ? (done ? 'completata' : `${pct}% completata`) : (viewed ? 'vista' : 'non vista')].filter(Boolean).join(' · ');
+    const { L, qs, terms, imgs, total, viewed, pct, done } = lessonProgress(p, n), no = lessonOpen(p, n).length;
+    const what = [qs.length ? `${qs.length} ${qs.length === 1 ? 'domanda' : 'domande'}` : no ? 'Nessuna domanda chiusa nel paniere' : 'Nessuna domanda nel paniere', no ? openCount(no) : '', terms.length ? `${terms.length} termini` : '', imgs.length ? 'spiegazione' : '', total ? (done ? 'completata' : `${pct}% completata`) : (viewed ? 'vista' : 'non vista')].filter(Boolean).join(' · ');
     return `<button class="pack" data-act="lesson" data-arg="${p.id}:${n}">
       <span class="pack-name">Lezione ${n}</span>
       ${L && L.title ? `<span class="pack-meta">${esc(L.title)}</span>` : ''}
@@ -4428,7 +4434,7 @@ function vLessons(pairs){
 function vLesson(){
   const p = packOf(S.lessonPid || S.pid); if (!p){ S.view = 'home'; return vHome(); }
   const parent = p.parent ? packOf(p.parent) : null, n = S.lesson;
-  const L = pretestOf(p, n), qs = L ? L.qs : [], imgs = lessonImages(p, n), terms = lessonTerms(p, n);
+  const L = pretestOf(p, n), qs = L ? L.qs : [], imgs = lessonImages(p, n), terms = lessonTerms(p, n), opens = lessonOpen(p, n);
   const learned = qs.filter(q => q.s.b >= 3).length, toReview = qs.filter(q => q.s.t && q.s.b < 3 && q.s.w > 0).length, unseen = qs.filter(q => q.s.t === 0).length;
   /* Una lezione-glossario (con termini e senza immagini) ha Glossario e Domande; le altre Spiegazione, Domande e, se ci sono termini, Glossario. */
   const parts = terms.length && !imgs.length ? ['gl', 'q'] : ['img', 'q'].concat(terms.length ? ['gl'] : []);
@@ -4443,20 +4449,21 @@ function vLesson(){
         <button class="mode" data-act="lgloss" data-arg="errors" ${gErr ? '' : 'disabled'}><b>Solo errori</b><span>${gErr ? gErr + (gErr === 1 ? ' termine' : ' termini') + ' da ripassare' : 'Nessun errore da ripassare'}</span></button>
       </div>`
     : tab === 'q'
-    ? (qs.length || termQuiz ? `${qs.length ? `<div class="stats" style="margin-top:18px">
+    ? (qs.length || termQuiz || opens.length ? `${qs.length ? `<div class="stats" style="margin-top:18px">
         <div><b>${qs.length}</b><span>domande</span></div><div><b>${learned}</b><span>imparate</span></div>
-        <div><b>${toReview}</b><span>da ripassare</span></div><div><b>${unseen}</b><span>mai viste</span></div></div>` : ''}
+        <div><b>${toReview}</b><span>da ripassare</span></div><div><b>${unseen}</b><span>mai viste</span></div></div>` : `<p class="note" style="margin-top:18px">${opens.length ? 'Nessuna domanda chiusa nel paniere per questa lezione.' : 'Nessuna domanda nel paniere per questa lezione.'}</p>`}
       <div class="modes" ${qs.length ? '' : 'style="margin-top:18px"'}>
-        ${qs.length ? `<button class="mode primary" data-act="prelesson" data-arg="${n}"><b>Inizia le domande</b><span>Tutte le ${qs.length} domande della lezione, correzione subito</span></button>` : ''}
+        ${qs.length ? `<button class="mode primary" data-act="prelesson" data-arg="${n}"><b>Inizia le domande</b><span>${qs.length === 1 ? 'L’unica domanda' : `Tutte le ${qs.length} domande`} della lezione, correzione subito</span></button>` : ''}
         ${termQuiz ? `<button class="mode ${qs.length ? '' : 'primary'}" data-act="lgloss" data-arg="mc"><b>Quiz sui termini</b><span>Leggi la definizione e scegli il termine giusto, tra i ${terms.length} termini della lezione</span></button>` : ''}
+        ${[...new Set(opens.map(([u]) => u))].map(u => { const l = opens.filter(x => x[0] === u); return `<button class="mode ${qs.length || termQuiz ? '' : 'primary'}" data-act="popen" data-arg="${u.id}"><b>${openCount(l.length)}</b><span>${l.map(([, q]) => esc(q.q)).join(' · ')}</span></button>`; }).join('')}
       </div>`
-      : '<div class="empty">Le domande di questa lezione sono in arrivo.</div>')
+      : '<div class="empty">Nessuna domanda nel paniere per questa lezione.</div>')
     : (imgs.length ? `<div class="lesson-imgs">${imgs.map((src, i) => `<button class="limg" data-act="zoom" data-arg="${esc(src)}" aria-label="Ingrandisci l’immagine ${i + 1}"><img src="${esc(src)}" alt="Spiegazione della lezione ${n}${imgs.length > 1 ? ', parte ' + (i + 1) : ''}" loading="lazy"></button>`).join('')}</div>
       <p class="note">Tocca l’immagine per ingrandirla.</p>`
       : '<div class="empty">La spiegazione di questa lezione è in arrivo.</div>');
   const label = {
     img: `Spiegazione<small>${imgs.length ? (imgs.length === 1 ? '1 immagine' : imgs.length + ' immagini') : 'in arrivo'}</small>`,
-    q: `Domande<small>${qs.length ? qs.length + ' domande' + (termQuiz ? ' + quiz' : '') : (termQuiz ? 'quiz sui termini' : 'in arrivo')}</small>`,
+    q: `Domande<small>${qs.length ? qs.length + (qs.length === 1 ? ' domanda' : ' domande') + (opens.length ? ' + ' + opens.length + (opens.length === 1 ? ' aperta' : ' aperte') : '') + (termQuiz ? ' + quiz' : '') : [opens.length ? opens.length + (opens.length === 1 ? ' aperta' : ' aperte') : '', termQuiz ? 'quiz sui termini' : ''].filter(Boolean).join(' + ') || 'nessuna'}</small>`,
     gl: `Glossario<small>${terms.length} termini</small>`
   };
   return `${back('open', parent ? parent.id : p.id)}<p class="crumb">${parent ? esc(parent.name) + ' · ' : ''}Lezioni</p><h2 class="title">Lezione ${n}</h2>
@@ -4464,7 +4471,7 @@ function vLesson(){
   <div class="seg tabs ${parts.length === 3 ? 'three' : ''}" role="radiogroup" aria-label="Sezione della lezione">
     ${parts.map(k => `<button role="radio" aria-checked="${tab === k}" data-act="lpart" data-arg="${k}">${label[k]}</button>`).join('')}
   </div>${body}
-  ${qs.length || terms.length ? '' : (() => { const v = (p.viewed || []).includes(n); return `<div class="modes" style="margin-top:18px"><button class="mode ${v ? '' : 'primary'}" data-act="viewed" aria-pressed="${v}"><b>${v ? '✓ Lezione vista' : 'Segna come vista'}</b><span>${v ? 'È tra le lezioni fatte. Tocca per segnarla come non vista' : 'Questa lezione non ha domande: segnala quando l’hai studiata'}</span></button></div>`; })()}`;
+  ${qs.length || terms.length ? '' : (() => { const v = (p.viewed || []).includes(n); return `<div class="modes" style="margin-top:18px"><button class="mode ${v ? '' : 'primary'}" data-act="viewed" aria-pressed="${v}"><b>${v ? '✓ Lezione vista' : 'Segna come vista'}</b><span>${v ? 'È tra le lezioni fatte. Tocca per segnarla come non vista' : 'Questa lezione non ha domande chiuse: segnala quando l’hai studiata'}</span></button></div>`; })()}`;
 }
 
 function openZoom(src){
