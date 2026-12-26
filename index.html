@@ -4339,7 +4339,7 @@ function exBody(d, s){
 /* Domande aperte nella prova d'esame: stessi esercizi, senza correzione fino alla fine. */
 const EXAM_OPEN = 2, OPEN_PTS = 3;
 // Domande con risposta non confermata da eCampus: il testo si vede in rosso. Quando una è confermata, toglila da qui.
-const UNSURE = new Set(['Sono ritenuti i luoghi sacri nel mondo', 'I principali modelli relativi alla struttura di uso del territorio urbano sono', 'Secondo le stime dell’OMT, l’aumento dei flussi turistici nel 2025', 'Dispute di gestione in geografia politica, riguardano', 'Le strategie dei governi', 'Il nuovo turismo estremo offre']);
+const UNSURE = new Set(['Sono ritenuti i luoghi sacri nel mondo', 'I principali modelli relativi alla struttura di uso del territorio urbano sono', 'Secondo le stime dell’OMT, l’aumento dei flussi turistici nel 2025']);
 const unsure = (q) => UNSURE.has(q.q) ? ' unsure' : '';
 const examOpen = (p) => (isContainer(p) ? unitsOf(p) : [p]).flatMap(u => (u.open || []).filter(q => q.r && openEx(u, q.q)).map(q => ({ q: q.q, r: q.r, d: openEx(u, q.q) })));
 function exExam(d){
