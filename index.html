@@ -183,6 +183,8 @@ input[type=password],input[type=search]{width:100%;font:inherit;color:var(--ink)
 .exambox{margin-top:16px;padding:16px 18px;border:2px solid var(--ink);border-radius:18px;background:var(--card)}
 .exambox p{margin:0 0 12px}
 .exambox.done{border-color:var(--line)}
+.votefield{margin:0 0 10px;max-width:240px}
+.exambox .meta{margin:0 0 6px}
 .donebox summary{font-size:18px}
 .tabs.three{grid-template-columns:repeat(3,1fr);gap:8px}
 .tabs.three button{padding:10px 10px}
@@ -1178,6 +1180,11 @@ const topPacks = () => S.packs.filter(p => !p.parent);
 const DAY = 86400000;
 const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const daysTo = (iso) => Math.round((new Date(iso + 'T00:00:00') - today0()) / DAY);
+/* voto dell'esame: '18'…'30' oppure '30L' */
+const VOTES = [...Array.from({ length: 13 }, (_, i) => String(30 - i)), '30L'].sort((a, b) => parseInt(b, 10) - parseInt(a, 10) || b.length - a.length);
+const voteTxt = (p) => !VOTES.includes(p.examVote) ? '' : p.examVote === '30L' ? '30 e lode' : p.examVote;
+const doneTxt = (p) => '✓ Esame dato' + (voteTxt(p) ? ' · Voto ' + voteTxt(p) : '');
+const voteField = (p) => '<label class="datefield votefield">Voto preso<select class="exvote" data-pid="' + p.id + '"><option value="">Scegli il voto</option>' + VOTES.map(v => '<option value="' + v + '"' + (v === p.examVote ? ' selected' : '') + '>' + (v === '30L' ? '30 e lode' : v) + '</option>').join('') + '</select></label>';
 const fmtDate = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
 const inDays = (d) => d === 0 ? 'oggi' : d === 1 ? 'domani' : 'tra ' + d + ' giorni';
 function nextExams(){
@@ -1194,6 +1201,7 @@ function subjectBar(tops){
   return '<div class="sbar" role="img" aria-label="' + t.map(([p, n]) => esc(p.name) + ' ' + n + '%').join(', ') + '">' + t.map(([p, n], i) => '<span style="--c:' + BAR_COL[i % BAR_COL.length] + '"><i style="width:' + n + '%"></i></span>').join('') + '</div>';
 }
 function vHome(){
+  S.examNo = null;
   const tops = topPacks(), all = totals(S.packs), ne = nextExams().slice(0, 2);
   const YICON = ['book', 'cal', 'cap'];
   const years = YEARS.map((label, i) => {
@@ -1226,6 +1234,7 @@ function vHome(){
 
 /* Tutte le materie, divise per anno. */
 function vSubjects(){
+  S.examNo = null;
   const groups = YEARS.map((label, i) => {
     const packs = packsOfYear(i + 1).sort(byPriority);
     if (!packs.length) return '';
@@ -1267,7 +1276,7 @@ function vProgress(){
     return '<div class="ygroup" style="--c:' + yearColor(i + 1) + '"><i></i>' + label + '</div><div class="slist">' + packs.map(p => {
       const fam = familyOf(p), t = totals(fam), pairs = lessonPairs(p), ld = pairs.filter(([u, n]) => lessonProgress(u, n).done).length;
       const g = fam.flatMap(u => u.glossary || []), gs = glossStats(g);
-      return '<div class="scard" style="--c:' + subColor(p) + '"><h3>' + esc(p.name) + (p.examDone ? ' · ✓ esame dato' : '') + '</h3>'
+      return '<div class="scard" style="--c:' + subColor(p) + '"><h3>' + esc(p.name) + (p.examDone ? ' · ' + doneTxt(p) : '') + '</h3>'
         + '<span class="bar"><span style="width:' + t.pct + '%"></span></span><div class="grid2">'
         + '<div class="mini-stat"><b>' + t.learned + '/' + t.total + '</b><span>domande imparate (' + t.pct + '%)</span></div>'
         + '<div class="mini-stat"><b>' + ld + '/' + pairs.length + '</b><span>lezioni fatte</span></div>'
@@ -1282,11 +1291,12 @@ function vProgress(){
 
 /* Esami e piano di studio: data dell'esame, lezioni che mancano, lezioni al giorno. */
 function vExams(){
+  S.examNo = null;
   const tops = topPacks().sort((a, b) => ((a.examDone ? 1 : 0) - (b.examDone ? 1 : 0)) || (a.examDate || '9999').localeCompare(b.examDate || '9999') || byPriority(a, b));
   const cards = tops.map(p => {
     const pairs = lessonPairs(p), left = pairs.filter(([u, n]) => !lessonProgress(u, n).done).length, n = paniereItems(p).length;
     let plan;
-    if (p.examDone) plan = '<p class="plan">✓ Esame dato.</p>';
+    if (p.examDone) plan = '<p class="plan">' + doneTxt(p) + '</p>' + voteField(p);
     else if (p.examDate){
       const d = daysTo(p.examDate);
       if (d < 0) plan = '<p class="plan">La data è passata: se l’hai dato, segnalo nella pagina della materia.</p>';
@@ -1318,7 +1328,7 @@ function subjCard(p){
   const st = stats(p), pct = p.qs.length ? Math.round(st.learned / p.qs.length * 100) : 0, n = sourcesOf(p).length;
   return `<button class="pack sub${p.examDone ? ' faded' : ''}" style="--c:${subColor(p)}" data-act="open" data-arg="${p.id}">
       <span class="badge">${esc(initials(p.name))}</span>
-      <span class="pack-kind">${p.examDone ? '✓ Esame dato' : !p.qs.length ? ((p.glossary || []).length ? 'Glossario' : 'Da caricare') : n > 1 ? n + ' fonti' : (p.kind === 'lezione' ? 'Lezione' : 'Paniere')}</span>
+      <span class="pack-kind">${p.examDone ? doneTxt(p) : !p.qs.length ? ((p.glossary || []).length ? 'Glossario' : 'Da caricare') : n > 1 ? n + ' fonti' : (p.kind === 'lezione' ? 'Lezione' : 'Paniere')}</span>
       <span class="pack-name">${esc(p.name)}</span>
       <span class="pack-meta">${p.qs.length ? `${p.qs.length} ${p.qs.length === 1 ? 'domanda' : 'domande'}, ${pct}% imparate` : ((p.glossary || []).length ? `${p.glossary.length} termini nel glossario` : 'Nessuna domanda: tocca per caricare il paniere')}</span>
       <span class="bar"><span style="width:${pct}%"></span></span></button>`;
@@ -1333,7 +1343,7 @@ function unitCard(p){
   const meta = items ? `${nq} ${nq === 1 ? 'domanda' : 'domande'} · ${nt} ${nt === 1 ? 'termine' : 'termini'}, ${pct}% imparato` : 'Ancora vuota';
   return `<button class="pack sub${p.examDone ? ' faded' : ''}" style="--c:${subColor(p)}" data-act="open" data-arg="${p.id}">
       <span class="badge">${esc(initials(p.name))}</span>
-      ${p.examDone ? '<span class="pack-kind">✓ Esame dato</span>' : kind ? `<span class="pack-kind">${kind}</span>` : ''}
+      ${p.examDone ? `<span class="pack-kind">${doneTxt(p)}</span>` : kind ? `<span class="pack-kind">${kind}</span>` : ''}
       <span class="pack-name">${esc(p.name)}</span>
       <span class="pack-meta">${meta}</span>
       <span class="bar"><span style="width:${pct}%"></span></span></button>`;
@@ -1374,10 +1384,10 @@ function vSubject(p){
     <button role="radio" aria-checked="${S.part === 'lessons'}" data-act="part" data-arg="lessons">Lezioni<small>${lessons.length} lezioni</small></button>
     <button role="radio" aria-checked="${S.part === 'quiz'}" data-act="part" data-arg="quiz">Paniere<small>${units.length} parti</small></button>
   </div>`;
-  /* tutte le lezioni fatte: si chiede se l'esame è stato dato (a ogni rientro, finché la risposta è no) */
-  const allDone = lessons.length > 0 && lessons.every(([u, n]) => lessonProgress(u, n).done);
-  const exam = p.examDone ? `<div class="exambox done"><p><b>✓ Esame dato.</b> Puoi comunque rivedere le lezioni.</p><button class="link" data-act="examundo">Non l’ho ancora dato</button></div>`
-    : allDone && S.examNo !== p.id ? `<div class="exambox"><p><b>ESAME DATO?</b> Hai completato tutte le lezioni.</p>
+  /* passata la data d'esame impostata in Esami si chiede se è stato dato (a ogni rientro, finché la risposta è no) */
+  const datePast = !!p.examDate && daysTo(p.examDate) < 0;
+  const exam = p.examDone ? `<div class="exambox done"><p><b>${doneTxt(p)}</b></p>${voteField(p)}<p class="meta">${voteTxt(p) ? 'Puoi cambiarlo quando vuoi.' : 'Se non lo sai ancora, puoi inserirlo più avanti.'}</p><button class="link" data-act="examundo">Non l’ho ancora dato</button></div>`
+    : datePast && S.examNo !== p.id ? `<div class="exambox"><p><b>ESAME DATO?</b> La data era il ${fmtDate(p.examDate)}.</p>
       <div class="row"><button class="btn primary" data-act="examyes">Sì, l’ho dato</button><button class="btn ghost" data-act="examno">No, non ancora</button></div></div>` : '';
   const rev = reviewItems(p);
   const foot = `${S.part === 'lessons' ? `<div class="modes" style="margin-top:26px">
@@ -4793,9 +4803,9 @@ const H = {
   settings(){ S.keyMsg = ''; S.view = 'settings'; render(); },
   add(){ const f = S.add; S.add = blankAdd({ year: S.year, kind: f.kind, reader: f.reader, n: f.n, qtype: f.qtype }); S.view = 'add'; render(); },
   addto(){ const f = S.add; S.add = blankAdd({ kind: f.kind, reader: f.reader, n: f.n, qtype: f.qtype, target: S.pid }); S.view = 'add'; render(); },
-  examyes(){ const p = packOf(S.pid); if (!p) return; p.examDone = true; savePack(p); toast('Esame segnato come dato'); render(); },
-  examno(){ S.examNo = S.pid; render(); },
-  examundo(){ const p = packOf(S.pid); if (!p) return; p.examDone = false; savePack(p); render(); },
+  examyes(){ const p = packOf(S.pid); if (!p) return; p.examDone = true; savePack(p); toast('Esame dato: ora scegli il voto'); render(); },
+  examno(){ S.examNo = S.pid; toast('Se l’esame è rimandato, cambia la data in Esami'); render(); },
+  examundo(){ const p = packOf(S.pid); if (!p) return; p.examDone = false; delete p.examVote; savePack(p); render(); },
   open(id){
     if (id !== S.pid){ const p = packOf(id); S.part = p && isContainer(p) ? 'lessons' : (p && (p.glossary || []).length ? 'gloss' : 'quiz'); S.gles = ''; }
     S.pid = id; S.session = null; S.edit = null; S.ans = null; S.gadd = null; S.gedit = null; S.view = 'pack'; render();
@@ -5113,6 +5123,7 @@ app.addEventListener('input', (e) => {
 $('#nav').addEventListener('click', (e) => { const b = e.target.closest('[data-nav]'); if (b) H[b.dataset.nav](); });
 app.addEventListener('change', (e) => {
   const id = e.target.id;
+  if (e.target.classList.contains('exvote')){ const p = packOf(e.target.dataset.pid); if (p){ if (e.target.value) p.examVote = e.target.value; else delete p.examVote; savePack(p); toast(p.examVote ? 'Voto salvato: ' + voteTxt(p) : 'Voto tolto'); render(); } return; }
   if (e.target.classList.contains('exdate')){ const p = packOf(e.target.dataset.pid); if (p){ p.examDate = e.target.value || ''; savePack(p); toast(p.examDate ? 'Data dell’esame salvata' : 'Data dell’esame tolta'); render(); } return; }
   if (e.target.dataset && e.target.dataset.kp !== undefined && S.session){ const k = +e.target.dataset.kp; (S.session.checked = S.session.checked || [])[k] = e.target.checked; e.target.closest('.kp').classList.toggle('on', e.target.checked); return; }
   if (id === 'f-file'){
