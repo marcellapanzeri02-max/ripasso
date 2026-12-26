@@ -151,6 +151,9 @@ textarea{resize:vertical;min-height:110px}
 .big span{font-size:36px;color:var(--muted)}
 .yours{color:var(--bad);font-size:15px}
 .unsure{color:#FF5C5C!important}
+.gr-g{--gr:#4FD17F}.gr-y{--gr:#FFD84D}.gr-r{--gr:#FF5C5C}
+.q[class*=gr-],.review b[class*=gr-],.grm b{color:var(--gr)!important}
+.grm{border-left:6px solid var(--gr)}
 .hlt{color:var(--hl-ink);background:var(--hl);padding:0 .15em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
 #toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:.25s;max-width:calc(100% - 32px);text-align:center;z-index:10}
@@ -1378,11 +1381,13 @@ function qtypeSeg(units){
 }
 function vSubject(p){
   const units = unitsOf(p), g = glossOf(p), lessons = units.flatMap(u => lessonNums(u).map(n => [u, n]));
-  if (!['lessons', 'quiz'].includes(S.part)) S.part = 'lessons';
+  const ling = isLing(p);
+  if (!['lessons', 'quiz', ...(ling ? ['grosso'] : [])].includes(S.part)) S.part = 'lessons';
   const head = `${back('year', p.year)}<h2 class="title">${esc(p.name)} <button class="link mini" data-act="rename">Rinomina</button></h2>
-  <div class="seg tabs" role="radiogroup" aria-label="Parte della materia">
+  <div class="seg tabs${ling ? ' three' : ''}" role="radiogroup" aria-label="Parte della materia">
     <button role="radio" aria-checked="${S.part === 'lessons'}" data-act="part" data-arg="lessons">Lezioni<small>${lessons.length} lezioni</small></button>
-    <button role="radio" aria-checked="${S.part === 'quiz'}" data-act="part" data-arg="quiz">Paniere<small>${units.length} parti</small></button>
+    <button role="radio" aria-checked="${S.part === 'quiz'}" data-act="part" data-arg="quiz">Paniere<small>${units.length} parti</small></button>${ling ? `
+    <button role="radio" aria-checked="${S.part === 'grosso'}" data-act="part" data-arg="grosso">Grosso<small>${GROSSO.length} extra</small></button>` : ''}
   </div>`;
   /* passata la data d'esame impostata in Esami si chiede se è stato dato (a ogni rientro, finché la risposta è no) */
   const datePast = !!p.examDate && daysTo(p.examDate) < 0;
@@ -1396,6 +1401,7 @@ function vSubject(p){
   <button class="danger-link" data-act="del" data-arg="${p.id}">Elimina questa materia</button>`;
   let body;
   if (S.part === 'lessons') body = vLessons(lessons);
+  else if (S.part === 'grosso') body = vGrosso();
   else if (S.qtype === 'open'){
     /* Domande aperte: le parti; dentro, l'elenco delle domande con la risposta a tendina */
     const nOpen = units.reduce((n, u) => n + (u.open || []).length, 0);
@@ -4340,7 +4346,180 @@ function exBody(d, s){
 const EXAM_OPEN = 2, OPEN_PTS = 3;
 // Domande con risposta non confermata da eCampus: il testo si vede in rosso. Quando una è confermata, toglila da qui.
 const UNSURE = new Set(['Sono ritenuti i luoghi sacri nel mondo', 'I principali modelli relativi alla struttura di uso del territorio urbano sono', 'Secondo le stime dell’OMT, l’aumento dei flussi turistici nel 2025']);
-const unsure = (q) => UNSURE.has(q.q) ? ' unsure' : '';
+/* Domande del paniere di Micaela Grosso (Linguistica generale 6 CFU, da Daypo): solo esercizio.
+   Non stanno nei panieri salvati, quindi non entrano in conteggi, percentuali, ripasso e prova d'esame.
+   [domanda, opzioni, indice giusta, colore, nota] · g = ricavabile dalle dispense, y = si può dedurre, r = non c'è nelle dispense */
+const GROSSO = [
+  ["È oggetto della linguistica generale",["l'inglese","tutte le risposte sono corrette","l'arabo","il giapponese"],1,"y","Le dispense trattano lingue molto diverse: ogni lingua può essere studiata."],
+  ["È un esempio di simbolo",["una mappa geografica","uno starnuto","il disegno di una nuvola","il colore nero per il lutto"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Un esempio di scrittura sillabica",["il turco","il giapponese","l'italiano","il greco antico"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Non si parla di comunicazione ma di trasmissione di informazioni",["tutte le risposte sono corrette","per uno starnuto","per uno sbadiglio di stanchezza","per l'orma di un animale"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["La comunicazione non",["prevede un emittente","prevede un emittente","è fortuita","è intenzionale"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale. Nel test due opzioni sono identiche."],
+  ["Un grafema indica",["una lettera tipo","un segno grafico","tutte le risposte sono corrette","un concetto tecnico"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Il significante non è",["la parola scritta","la sequenza di fonemi","il contenuto, il concetto","la parola pronunciata"],2,"g","Lezione 41: il significante è la forma sonora o grafica della parola, il significato è il concetto mentale."],
+  ["Il dialetto",["ha maggior prestigio","è una lingua","non è una lingua","non fa parte del linguaggio verbale"],1,"y","Lezione 5: nessuna varietà è inferiore dal punto di vista linguistico."],
+  ["L'asse sincronico non studia le lingue",["nella loro evoluzione","in un particolare momento","in un frangente specifico","nella loro coesistenza"],0,"y","Lezioni 2 e 44: l’evoluzione nel tempo riguarda la diacronia."],
+  ["Un segno è",["il turco","non motivato+intenzionale","motivato+intenzionale","motivato per analogia"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["È un esempio di icona",["uno starnuto","il colore verde del semaforo","una mappa geografica","il colore nero per il lutto"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Per Jakobson, la funzione emotiva coinvolge",["il canale","il destinatario","il referente","l'emittente"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["È un esempio di indice",["il colore verde del semaforo","il colore nero per il lutto","il disegno di una nuvola","uno starnuto"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Si considera Ferdinand de Saussure",["un importante dialettologo","il padre della neurolinguistica","il padre della linguistica moderna","il fondatore della glottodidattica"],2,"y","Lezione 33: Saussure cambiò radicalmente il modo di concepire il linguaggio."],
+  ["C-a-r-o è",["una scomposizione in segni","una scomposizione in morfemi","una scomposizione in fonemi","un esempio di prima articolazione"],2,"g","Lezione 17: i fonemi sono le più piccole unità sonore che distinguono il significato."],
+  ["Le onomatopee sono accostabili",["ai codici","alle icone","ai simboli","ai segni"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["La linguistica",["dà indicazioni d'uso","dà delle regole","è descrittiva","è prescrittiva"],2,"g","Lezione 5: l’approccio descrittivo studia come le lingue funzionano davvero, senza imporre regole."],
+  ["È oggetto della linguistica generale",["l'italiano","il toscano","tutte le risposte sono corrette","il piemontese"],2,"y","Vale per qualsiasi lingua o varietà."],
+  ["È oggetto della linguistica generale",["il francese","tutte le risposte sono corrette","il portoghese","il sardo"],1,"y","Vale per qualsiasi lingua o varietà."],
+  ["La linguistica generale studia",["le lingue storico-naturali","la glottologia","le lingue trasformate","la scienze umane"],0,"g","Lezione 2: si parla di lingue storico-naturali."],
+  ["La sintassi non è",["afferente alla seconda articolazione","opposta alla semantica","lo studio della forma","afferente alla prima articolazione"],0,"y","Lezione 7: la doppia articolazione è nominata. La seconda riguarda i fonemi, non la sintassi."],
+  ["La struttura sillabica più comune in italiano è",["CV","CVV","VC","VCC"],0,"y","Lezione 22: descrive attacco, nucleo e coda, ma non dice qual è la struttura più comune."],
+  ["L'asse paradigmatico è l'asse",["tutte le risposte sono corrette","della combinazione","della selezione","degli elementi"],2,"y","Lezione 43: nelle relazioni paradigmatiche le parole si possono sostituire tra loro."],
+  ["La langue è",["riferita a \"esecuzione\"","individuale","riferita a \"uso\"","astratta"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["L'asse sintagmatico è l'asse",["dei rapporti tra elementi","tutte le risposte sono corrette","dell'ordine degli elementi","della combinazione"],3,"y","Lezione 43: le relazioni sintagmatiche riguardano come le parole si combinano."],
+  ["La parole è",["riferita a \"competenza\"","riferita a \"sistema\"","concreta","collettiva"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["La dimensione diacronica",["considera lo stato attuale della lingua","è utile a chi impara la lingua","analizza le regole della lingua","non è utile a chi impara la lingua"],3,"y","Lezione 44: un madrelingua non ha bisogno di conoscere la storia della sua lingua per parlarla."],
+  ["Sincronia e diacronia sono dimensioni",["relative al tempo","complementari","relative al momento","fluide"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Contiene un dittongo la parola",["quadro","fiume","ieri","tutte le risposte sono corrette"],3,"g","Lezione 15: sono dittonghi, tra gli altri, ua (quadro), iu (fiume) e ie (ieri)."],
+  ["Contiene un trittongo la parola",["mosaico","ieri","nessuna delle risposte è corretta","quadro"],2,"y","Lezione 15: spiega i dittonghi, ma non parla di trittonghi."],
+  ["La morfologia è",["uno dei livelli d'analisi linguistica","tutte le risposte sono corrette","lo \"studio della forma\"","afferente alla prima articolazione"],1,"y","Lezione 25: la morfologia studia la struttura delle parole."],
+  ["Il fono è l'unità minima",["della fonematica","distintiva","della fonologia","nessuna delle risposte è corretta"],3,"g","Lezione 17: i foni sono i suoni realmente prodotti, studiati dalla fonetica. L’unità distintiva della fonologia è il fonema."],
+  ["La fonetica acustica studia",["tutte le risposte sono corrette","come il suono si propaga nell'aria","come è recepito il suono","come è prodotto il suono"],1,"g","Lezioni 1 e 11: la fonetica acustica studia il suono come fenomeno fisico."],
+  ["Il suono [m] rappresenta una consonante",["labiodentale","dentale","velare","nessuna delle risposte è corretta"],3,"g","Lezione 14: [m] è bilabiale, opzione che qui non c’è."],
+  ["Il suono [v] rappresenta una consonante",["uvulare","affricata","vibrante","fricativa"],3,"g","Lezione 14: [v] è una fricativa labiodentale."],
+  ["Le vocali si distinguono per",["l'apertura","per l'arrotondamento","per l'anteriorità","tutte le risposte sono corrette"],3,"g","Lezione 15: i criteri sono apertura/chiusura, anteriorità/posteriorità e arrotondamento delle labbra."],
+  ["Le vocali sono",["tutti suoni sonori","tutte le risposte sono corrette","una delle due categorie di suoni","prodotte senza incontrare ostacoli"],1,"y","Lezioni 13-15: le vocali si distinguono dalle consonanti, prodotte con un ostacolo."],
+  ["La semantica è",["l'analisi dei significati","derivante dal greco per \"segnalare\"","uno dei livelli d'analisi linguistica","tutte le risposte sono corrette"],3,"y","Lezione 41: la semantica studia il significato."],
+  ["Rappresenta una coppia minima",["fuso-sfuso","rete-sete","nome-meno","mare-mora"],1,"g","Lezione 18: in una coppia minima le due parole differiscono per un solo fonema (r/s)."],
+  ["La grammatica è composta da",["morfologia + fonetica","semantica + sintassi","semantica + morfologia","morfologia + sintassi"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Non è un esempio di suffissazione zero",["specifica","conteggio","nessuna delle risposte è corretta","abbandono"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Tra i casi del latino non figura il",["genitivo","ablativo","duale","vocativo"],2,"g","Lezione 29: il duale riguarda il numero (“due”), non il caso."],
+  ["Sono fenomeni di riduzione",["dr., TG, SMS","dr., in-, SMS","-a, TG, SMS","dr., TG, -log"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Produce un nome la composizione",["verbo + verbo","aggettivo + aggettivo","avverbio + verbo","avverbio + aggettivo"],0,"g","Lezione 29: composti come saliscendi e andirivieni."],
+  ["Produce un nome la composizione",["aggettivo + aggettivo","avverbio + verbo","aggettivo + nome","avverbio + aggettivo"],2,"y","Lezione 29: tratta i composti, ma non elenca questa regola."],
+  ["È un esempio di prefissazione",["in-","-ista","-ente","-ismo"],0,"g","Lezione 28: in- è un prefisso (infelice, inopportuno)."],
+  ["È un morfema flessivo",["-i","-e","tutte le risposte sono corrette","-a"],2,"g","Lezione 26: i morfi finali portano le informazioni grammaticali di genere e numero."],
+  ["Non è allomorfo di \"negazione\"",["il","in","li","ir"],2,"y","Lezione 28: cita in- e im-. Il resto si ricava per somiglianza."],
+  ["Gli allomorfi si sono originati per ragioni",["diatopiche","diafasiche","diacroniche","diamesiche"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Non dimostra il fenomeno del suppletivismo la coppia",["buono/ottimo","cane/canino","gatto/felino","oro/aureo"],1,"g","Lezione 27: nel suppletivismo cambia la radice. In cane/canino la radice resta la stessa."],
+  ["I suffissi possono esprimere la categoria",["dei nomi di luogo","tutte le risposte sono corrette","dei nomi d'agente","degli aggettivi di relazione"],1,"y","Lezione 28: i suffissi derivazionali formano parole di categorie diverse."],
+  ["È un morfema lessicale",["-i","strad-","-al-","-e"],1,"g","Lezione 26: strad- porta il significato lessicale."],
+  ["Dimostra il fenomeno del suppletivismo la coppia",["scendo/scendono","vuoi/vogliono","sono/siamo","vado/andiamo"],3,"g","Lezione 27: nel suppletivismo la radice è sostituita da un’altra, come go/went in inglese."],
+  ["Contiene tipicamente transfissi",["il francese","l'italiano","il cinese","l'arabo"],3,"g","Lezione 27: in arabo le vocali si inseriscono nella radice di consonanti (ktb). La dispensa parla di infissazione."],
+  ["È anche detto desinenza",["un prefisso","un suffisso flessionale","un suffisso derivazionale","un infisso"],1,"g","Lezioni 25 e 28: la desinenza è il suffisso che esprime informazioni grammaticali."],
+  ["La parola foot in inglese è un morfema",["sostitutivo","zero","soprasegmentale","nessuna delle risposte è corretta"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["La -a di attenta è un morfema",["zero","sostitutivo","cumulativo","soprasegmentale"],2,"y","Lezione 26: un solo morfo può portare più informazioni, qui femminile e singolare."],
+  ["Un esempio di conversione è",["tutte le risposte sono corrette","l'andata","l'udito","i parlanti"],0,"y","Lezione 28: il fenomeno è chiamato derivazione zero."],
+  ["Fa/fanno parte dell'allomorfia",["tutte le risposte sono corrette","le assimilazioni consonantiche di prefissi come in-","la cancellazione di una vocale o di una consonante","la palatalizzazione della consonante finale del tema prima dei suffissi"],0,"y","Lezioni 26 e 31: gli allomorfi sono varianti di forma dello stesso morfema."],
+  ["Non è un morfema amalgamante",["il","peggiore","nel","migliore"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["\"Parlo a Carlotta che ci vado a cena dopo\"",["non è composta da pronome + pronome","di registro informale e/o basso","un modello sintetico","un modello analitico"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Quali tipi di subordinate relative si distinguono?",["limitative e restrittive","esplicative e implicite","limitative e esplicite","limitative e esplicative"],3,"g","Lezione 37: la dispensa le chiama restrittive e non restrittive."],
+  ["Per la \"gerarchia di accessibilità\" è più facile relativizzare",["l'oggetto","un complemento indiretto","il soggetto","il complemento di tempo"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["In italiano è più comune l'ordine",["SOV","VSO","SVO","OVS"],2,"y","Lezioni 25 e 36: “Bruto uccise Cesare” segue soggetto, verbo, oggetto."],
+  ["Le subordinate esplicite non possono avere",["il participio passato","il passato remoto","l'imperativo","il condizionale presente"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Non può introdurre un'interrogativa parziale",["quanto","perché","chi","se"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Nel parlato si verifica più spesso la presenza di frasi",["complesse","paratassi","ipotassi","frasi composte"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["\"È stato Emanuele, a dirmelo\" è",["una dislocazione a sinistra","nessuna delle risposte è corretta","una dislocazione a destra","una focalizzazione"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["\"Hai smesso di fumare?\" è un'interrogativa",["polare","a risposta \"sì/no\"","totale","tutte le risposte sono corrette"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["\"L'ho studiata, linguistica\" è",["una dislocazione a sinistra","una dislocazione a destra","una focalizzazione","nessuna delle risposte è corretta"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["È un esempio di verbo copulativo",["nascere","nevicare","tuonare","sembrare"],3,"y","Lezione 35: parla della copula essere, non dei verbi copulativi."],
+  ["Le subordinate esplicite non possono avere",["il gerundio passato","il congiuntivo imperfetto","il passato remoto","il condizionale presente"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["È un esempio di verbo zerovalente",["essere","sembrare","nascere","piovere"],3,"g","Lezione 35: piovere è avalente, cioè senza argomenti."],
+  ["È un esempio di verbo trivalente",["nascere","inviare","dormire","assaggiare"],1,"g","Lezione 35: i verbi trivalenti hanno tre argomenti (chi invia, che cosa, a chi)."],
+  ["È un esempio di verbo bivalente",["andare","starnutire","nascere","dormire"],0,"g","Lezione 35: i verbi bivalenti hanno due argomenti (chi va, dove)."],
+  ["È un esempio di verbo monovalente",["abitare","credere","starnutire","andare"],2,"g","Lezione 35: i verbi monovalenti hanno un solo argomento."],
+  ["La frase semplice ha un solo",["complemento","nessuna delle risposte è corretta","verbo","soggetto"],2,"g","Lezione 37: le frasi semplici hanno un solo verbo finito."],
+  ["Il nucleo della frase coincide con",["il soggetto","il complemento","il verbo","la frase stessa"],2,"y","Lezione 35: gli argomenti dipendono dal predicato, di solito un verbo."],
+  ["Il \"che\" nella frase relativa non è usato come",["oggetto indiretto","complemento di tempo","soggetto","oggetto diretto"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Il numero di attanti determina",["la frase","l'argomento","il significato","la valenza"],3,"g","Lezione 35: la valenza è il numero di argomenti richiesti. La dispensa parla di argomenti, non di attanti."],
+  ["Non rappresenta il fenomeno della collocazione, la coppia",["intentare/concorso","redigere/verbale","indire/sciopero","nessuna delle risposte è corretta"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Non sono antonimi grammaticali",["innocente/colpevole","malevolo/benevolo","comunitario/extracomunitario","urbana/interurbana"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["È un esempio di parola grammaticale",["quindi","bontà","computer","pensiero"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Non è un esempio di parola vuota",["ebbene","chitarra","altresì","gli"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Non è un esempio di parola piena",["avverbio","insomma","sensazione","mangio"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["È un esempio di parola lessicale",["quindi","perfino","pensiero","ebbene"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Per Frege il segno",["tutte le risposte sono corrette","è personale","varia da parlante a parlante","veicola una prospettiva"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Rispetto al lessico, il vocabolario",["è più ristretto","nessuna delle risposte è corretta","è più ampio","è coincidente"],0,"y","Lezione 41: distingue la dimensione del lessico dall’ampiezza del vocabolario."],
+  ["Non rappresenta il fenomeno della polisemia la parola",["voce","testata","suono","saggio"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Annovera più elementi",["la morfologia","il lessico","la fonologia","la semantica"],1,"y","Lezioni 25 e 41: il lessico conta decine di migliaia di parole."],
+  ["Non rappresenta il fenomeno della polisemia la parola",["seccare","campagna","fiasco","compagnia"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Sono due antonimi bipolari",["vero/falso","pieno/vuoto","logico/illogico","giovane/vecchio"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Indicare il rapporto di iponimia/iperonimia non corretto",["documento/patente","colore/rosso","sport/scherma","mocassino/stivale"],3,"g","Lezione 43: l’iponimo è un tipo dell’iperonimo. Il mocassino non è un tipo di stivale."],
+  ["Non è legata da un rapporto di sinonimia la coppia di lessemi",["redarguire/sgridare","ascendere/scendere","cagione/causa","ascendere/salire"],1,"g","Lezione 43: sono di significato opposto, quindi antonimi."],
+  ["Graduabilità e bipolarità sono legate a",["la sinonimia","l'omonimia","l'antonimia","la polisemia"],2,"g","Lezione 44: gli antonimi possono essere graduabili."],
+  ["La metaforizzazione può avviare un processo di",["denotazione","connotazione","omonimia","polisemia"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Contiene una metonimia la frase",["vuoi bere una lattina?","il Quirinale voterà","tutte le risposte sono corrette","ho finito di studiare Omero"],2,"g","Lezione 44: contenitore per contenuto, simbolo per istituzione e altri rapporti di vicinanza."],
+  ["Indicare il rapporto di iponimia/iperonimia non corretto",["calzatura/stivale","materia/chimica","mezzo di trasporto/bus","biscotto/torta"],3,"g","Lezione 43: l’iponimo è un tipo dell’iperonimo. La torta non è un tipo di biscotto. Daypo indica invece materia/chimica."],
+  ["\"Sull'orlo della catastrofe\" contiene una",["polisemica","catena iponimica","catena iperonimica","polirematica"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["La parola catastrofe ha accezioni",["positive e negative","non presenta antonimi","non presenta sinonimi","non può avere un significato letterario"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["L'interazione verbale coinvolge fatti",["psicologici","tutte le risposte sono corrette","sociali","antropologici"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["La struttura della conversazione è composta da",["i parlanti","le concatenazioni","i turni","le regole"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["La conversazione implica",["l'unione lingua-situazione","l'interazione verbale","tutte le risposte sono corrette","la competenza comunicativa"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Le implicature conversazionali conducono a",["inferenze","violazioni","nessuna delle risposte è corretta","mosse"],0,"g","Lezione 46: con le implicature chi ascolta ricava un significato non detto."],
+  ["Hanno contribuito alla formulazione della logica della cortesia",["Lakoff e Grice","Brown e Levinson","tutte le risposte sono corrette","Sperber, Wilson e Goffman"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Erving Goffman ha introdotto il concetto di",["homework","courtesy","facework","network"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Le massime conversazionali di Grice riguardano",["qualità, relazione, tempo, quantità","quantità, qualità, relazione, modo","modo, quantità, spazio, qualità","modo, spazio, tempo, qualità"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Non è un esempio di dispositivo di cortesia",["attenzione!","piacere!","se mi permetti di","perdonami ma"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Il contesto nelle interazioni verbali può essere",["globale o particolare","generale o particolare","globale o locale","generale o locale"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Non è un segnale discorsivo di avvio",["dicevamo","eccetera","allora","bene"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Per evitare il silenzio la/il parlante può",["saltare al turno successivo","alludere all'altra/o","allocare i turni","mantenere il suo turno"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Le conversazioni casuali tra pari non",["rispettano una struttura","hanno uno scopo specifico","contengono mai false partenze","contengono mai deissi"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Nell'interazione faccia a faccia i parlanti non condividono",["il luogo","il tempo","il turno","lo spazio"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["I parlanti non nativi possono avere difficoltà nella competenza comunicativa",["se si tratta di una LS","a livello passivo","a livello attivo e passivo","se si tratta di una L2"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["La competenza comunicativa non è un'abilità",["complessa","articolata","vasta","semplice"],3,"y","Lezione 5: comprende molte conoscenze e capacità."],
+  ["La competenza comunicativa non include",["nessuna delle risposte è corretta","il linguaggio verbale","la prosodia","le posture"],0,"y","Lezione 5: comprende tutto ciò che serve per comunicare nel contesto."],
+  ["Ha teorizzato la competenza comunicativa",["Chomsky","De Mauro","Nitti","Hymes"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Nell'interazione verbale i parlanti selezionano",["forme e azioni","forme e stile","nessuna delle risposte è corretta","forme, stile e azioni"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["La competenza comunicativa non riguarda",["quando parlare","perché parlare","cosa dire","come parlare"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["La sociolinguistica studia il rapporto",["tra le lingue","tra la società","tra lingua e società","tra i parlanti"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["La differenza tra apprendimento e acquisizione si deve a",["Sacks","Wernicke","Broca","Krashen"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Studiare i disturbi del linguaggio ha aiutato a studiarne l'acquisizione?",["raramente","sì","no","nessuna delle risposte è corretta"],1,"y","Lezioni 34 e 38: lo studio dell’afasia ha aiutato a capire il linguaggio."],
+  ["Secondo Jakobson l'afasia, rispetto all'acquisizione del sistema fonico si muove",["precedentemente","contemporaneamente","inversamente","parallelamente"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Nel cervello la responsabilità delle funzioni del linguaggio è",["dell'area di Broca","di tutte le aree","di nessun'area","dell'area di Wernicke"],1,"g","Lezione 38: il linguaggio dipende da molte aree collegate tra loro, non da una sola."],
+  ["Roman Jakobson individuò un ordine di acquisizione",["fonologica","morfologica","lessicale","sintattica"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Il saggio \"Il farsi e il disfarsi del linguaggio. Linguaggio infantile e afasia\" è del",["1791","1971","1991","2001"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Non fa parte dell'atonia la scomparsa di",["parole","sfumatura","emotiva","timbro"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["L'afasia sensoriale non consente a chi ne è affetto di",["scrivere parole","comprendere e produrre parole","comprendere parole","produrre parole"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["L'afasia di Broca non è",["l'unica esistente","esistente","paragonabile ad altre","rara"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Rispetto allo scritto, il parlato è",["ugualmente mutevole","meno instabile","più instabile","meno mutevole"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Completare: gli adulti possono apprendere la lingua ____________",["parzialmente","lentamente","mnemonicamente","pienamente"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Completare: La motivazione _______________ l'apprendimento linguistico",["ostacola","non ostacola","sostiene","non sostiene"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Il modello olodinamico di Titone non individua il livello",["egodinamico","tattico","motivazionale","strategico"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Chi parla più lingue possiede",["più scolarizzazione","nessuna delle risposte è corretta","più memoria a lungo termine","più memoria a breve termine"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Nel bilinguismo coordinato l'individuo",["traduce nell'altra lingua","è adulto","impara in famiglia","impara fuori dalla famiglia"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["In ogni processo di acquisizione",["si verificano errori tipici","tutte le risposte sono corrette","la comprensione viene prima","si adottano strategie"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Durante l'apprendimento, l'apprendente è",["spontaneo","conscio","inconsapevole","disattento"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Completare: la mielinizzazione ____________ l'apprendimento della pronuncia",["velocizza","ostacola","agevola","influenza"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["L'acquisizione non è",["progressiva","naturale","formale","spontanea"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["La scrittura, a livelli alti di competenza, è utile a controllare",["il lessico","la sintassi","tutte le risposte sono corrette","la morfologia"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["La glottodidattica studia",["metodi e tecniche","metodi e lingue","approcci e tecniche","approcci, metodi e tecniche"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Il metodo nozional-funzionale",["non si esplica in unità didattiche","rientra nell'approccio comunicativo","utilizza materiali autentici","rientra nell'approccio strutturalista"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale. Attenzione: in glottodidattica questo metodo è di solito collegato all’approccio comunicativo, quindi la soluzione di Daypo è dubbia."],
+  ["Indicare l'abbinamento sbagliato",["Corder-errore","Chomsky-LAD","Lado-LAD","Lado-linguistica contrastiva"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["L'italiano per stranieri studiato a Napoli è",["lingua etnica","L1","LS","L2"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["A lezione è importante",["correggere il filtro affettivo","abolire il filtro affettivo","non far innalzare il filtro affettivo","far innalzare il filtro affettivo"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Indicare l'abbinamento sbagliato",["Skinner-strutturalismo tassonomico","Skinner-Neo-comportamentismo","Lado-linguistica contrastiva","Bloomfield-strutturalismo tassonomico"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Indicare l'abbinamento sbagliato",["deduttivo-avvio dalle regole","induttivo-avvio dalle regole","formalistico-deduttivo","metodi diretti-induttivo"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Completare: Per Balboni i bisogni comunicativi___________ la motivazione",["eliminano","determinano","sminuiscono","coincidono con"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Indicare la sequenza gerarchicamente corretta",["teorie>approcci>metodi>tecniche","teorie>metodi>approcci>tecniche","tecniche>approcci>metodi>teorie","tecniche>metodi>approcci>teorie"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Alcune delle ipotesi di Krashen riguardano",["l'ordine naturale, il monitor, il filtro affettivo","l'ordine naturale e il filtro affettivo","il filtro affettivo e il monitor","l'ordine naturale e il monitor"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Le interlingue sono agevolate",["dalla lontananza della L2 alla L1","vicinanza della L2 alla L1","tipologia di apprendenti","facilità degli apprendimenti"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Se gli apprendenti L2 comunicano in Italia in una lingua franca, la motivazione può",["tutte le risposte sono corrette","aumentare","non variare","diminuire"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Rispetto agli apprendenti in mobilità internazionale, i bisogni linguistici degli apprendenti migranti sono",["meno ampi","più ampi","meno chiari","più chiari"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Per Krashen, rispetto al livello posseduto, l'input proposto deve essere",["di molto superiore","di poco inferiore","di poco superiore","di molto inferiore"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["L'output è il contenuto",["ricevuto","scritto","prodotto","letto"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Sul monitor ipotizzato da Krashen non ha influenza",["tutte le risposte sono corrette","l'input","l'età","la personalità"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["L'input è il contenuto",["scritto","ricevuto","prodotto","letto"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Per Krashen, il monitor è un dispositivo di",["controllo","produzione","motivazione","apprendimento"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Alcune delle ipotesi di Krashen riguardano",["monitor","apprendimento/acquisizione","apprendimento/acquisizione e monitor","il dispositivo"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["Lo spagnolo studiato in Italia è",["L2","lingua etnica","LS","L1"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."]
+];
+const GR_LV = { g: ['Verde', 'Ricavabile dalla dispensa'], y: ['Giallo', 'Si può dedurre'], r: ['Rosso', 'Non c’è nelle dispense: a caso'] };
+const isLing = (p) => /^linguistica generale$/i.test((p.name || '').trim());
+const vGrosso = () => {
+  const n = (c) => GROSSO.filter(x => x[3] === c).length;
+  return `<p class="note" style="margin:16px 0 10px">Domande del paniere della Prof. Grosso, solo per esercitarti: giuste o sbagliate, non cambiano percentuali e conteggi. Le soluzioni vengono da Daypo e non sono ufficiali.</p>
+  <div class="modes">${Object.keys(GR_LV).map(c => `<button class="mode grm gr-${c}" data-act="grosso" data-arg="${c}"><b>${GR_LV[c][0]} · ${n(c)} domande</b><span>${GR_LV[c][1]}</span></button>`).join('')}
+    <button class="mode" data-act="grosso" data-arg="all"><b>Tutte · ${GROSSO.length} domande</b><span>I tre colori mescolati</span></button></div>`;
+};
+const unsure = (q) => q.gr ? ' gr-' + q.gr : UNSURE.has(q.q) ? ' unsure' : '';
 const examOpen = (p) => (isContainer(p) ? unitsOf(p) : [p]).flatMap(u => (u.open || []).filter(q => q.r && openEx(u, q.q)).map(q => ({ q: q.q, r: q.r, d: openEx(u, q.q) })));
 function exExam(d){
   const all = {};
@@ -4746,7 +4925,7 @@ function vResults(){
   const right = graded.filter(r => r.ok).length;
   const wrong = s.res.filter(r => r.ok === false);
   const pct = graded.length ? right / graded.length : 0;
-  const msg = !graded.length ? 'Sessione finita.' : pct >= 0.9 ? 'Ottimo, queste le sai.' : pct >= 0.6 ? 'Buona base: ripassa gli errori qui sotto.' : (s.items ? 'C’è ancora da lavorare: ripassa i termini qui sotto.' : 'C’è ancora da lavorare: ripassa gli errori qui sotto.');
+  const msg = !graded.length ? 'Sessione finita.' : pct >= 0.9 ? 'Ottimo, queste le sai.' : pct >= 0.6 ? 'Buona base: ripassa gli errori qui sotto.' : (s.items && s.kind !== 'grosso' ? 'C’è ancora da lavorare: ripassa i termini qui sotto.' : 'C’è ancora da lavorare: ripassa gli errori qui sotto.');
   return `<div class="result"><p class="big">${right}<span>/${graded.length}</span></p><p class="lede" style="margin:12px auto 0">${msg}</p></div>
   ${wrong.length ? `<h3 class="sec">Da rivedere</h3><ol class="review">${wrong.map(r => { const q = itemsOf(s)[r.qi]; return `<li><p><b class="${unsure(q).trim()}">${esc(q.q)}</b></p>${isMC(q)
       ? `${r.chosen != null ? `<p class="yours">La tua: ${esc(q.o[r.chosen])}</p>` : ''}<p class="ans">Giusta: <span class="hlt">${esc(q.o[q.a])}</span></p>`
@@ -5028,7 +5207,14 @@ const H = {
     S.session = { pid: p.id, kind: 'review', items, list: shuffle(items.map((_, i) => i)), i: 0, res: [] };
     setupQ(); S.view = 'quiz'; render();
   },
-  part(x){ S.part = ['gloss', 'lessons'].includes(x) ? x : 'quiz'; render(); },
+  /* esercizio sulle domande Grosso: copie nuove a ogni avvio, quindi nessun progresso salvato */
+  grosso(c){
+    const p = packOf(S.pid); if (!p) return;
+    const items = GROSSO.filter(x => c === 'all' || x[3] === c).map(([q, o, a, gr, x], i) => ({ id: 'gr' + i, q, o, a, gr, x, r: '', m: true, hint: GR_LV[gr][0] + ' · ' + GR_LV[gr][1], s: { c: 0, w: 0, b: 0, t: 0 } }));
+    S.session = { pid: p.id, kind: 'grosso', items, list: shuffle(items.map((_, i) => i)), i: 0, res: [] };
+    setupQ(); S.view = 'quiz'; render();
+  },
+  part(x){ S.part = ['gloss', 'lessons', 'grosso'].includes(x) ? x : 'quiz'; render(); },
   gquiz(k){ startGloss(k); },
   gadd(){ S.gadd = { files: [], text: '', l: '', err: '' }; S.view = 'gadd'; render(); },
   gclear(){ syncGAdd(); S.gadd.files = []; render(); },
