@@ -438,12 +438,8 @@ span.ltag{cursor:default}
 .memrow{margin-top:12px;flex-wrap:wrap}
 /* esercizi delle domande aperte */
 .sbar{display:flex;gap:4px;margin-top:8px}
-.sbar>span{flex:1;height:10px;border-radius:10px;background:#2A3C70;overflow:hidden}
+.sbar>span{flex:1;height:10px;border-radius:10px;background:color-mix(in srgb,var(--c) 28%,#1B2A55);overflow:hidden}
 .sbar i{display:block;height:100%;border-radius:10px;background:var(--c)}
-.skeys{display:grid;gap:5px;margin:10px 0 6px;font-size:12.5px}
-.skeys span{display:flex;align-items:center;gap:6px;min-width:0}
-.skeys i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}
-.skeys em{flex:1;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .exw.sel{background:var(--orange);border-color:var(--orange);color:#101A38}
 .exit.put .exn{background:var(--orange);color:#101A38}
 .exrev{border-top:1px solid var(--line);margin-top:10px;padding-top:4px}
@@ -1181,10 +1177,12 @@ const lessonPairs = (p) => (isContainer(p) ? unitsOf(p) : [p]).flatMap(u => less
 
 /* Progresso complessivo: un tratto per materia, colorato solo per la parte già imparata. */
 const BAR_COL = ['#FFA52E', '#4FD1A5', '#8FB3FF', '#E58CFF', '#FFE066', '#FF8A8A'];
+/* Solo i colori, senza nomi. Ordine fisso: Linguistica, Geografia, Letteratura, Lingua inglese, poi le eventuali altre materie. */
+const BAR_ORDER = ['LINGUISTICA', 'GEOGRAFIA', 'LETTERATURA', 'LINGUA E TRADUZIONE'];
+const barRank = (p) => { const i = BAR_ORDER.findIndex(k => p.name.trim().toUpperCase().startsWith(k)); return i < 0 ? BAR_ORDER.length : i; };
 function subjectBar(tops){
-  const t = tops.map(p => [p, totals(isContainer(p) ? unitsOf(p) : [p]).pct]);
-  return '<div class="sbar" role="img" aria-label="' + t.map(([p, n]) => esc(p.name) + ' ' + n + '%').join(', ') + '">' + t.map(([p, n], i) => '<span style="--c:' + BAR_COL[i % BAR_COL.length] + '"><i style="width:' + n + '%"></i></span>').join('') + '</div>'
-    + '<div class="skeys">' + t.map(([p, n], i) => '<span style="--c:' + BAR_COL[i % BAR_COL.length] + '"><i></i><em>' + esc(p.name) + '</em><b>' + n + '%</b></span>').join('') + '</div>';
+  const t = [...tops].sort((a, b) => barRank(a) - barRank(b)).map(p => [p, totals(isContainer(p) ? unitsOf(p) : [p]).pct]);
+  return '<div class="sbar" role="img" aria-label="' + t.map(([p, n]) => esc(p.name) + ' ' + n + '%').join(', ') + '">' + t.map(([p, n], i) => '<span style="--c:' + BAR_COL[i % BAR_COL.length] + '"><i style="width:' + n + '%"></i></span>').join('') + '</div>';
 }
 function vHome(){
   const tops = topPacks(), all = totals(S.packs), ne = nextExams().slice(0, 2);
