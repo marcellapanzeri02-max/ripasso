@@ -438,6 +438,41 @@ span.ltag{cursor:default}
 .oqans summary::after{content:" ▾"}
 .oqans[open] summary::after{content:" ▴"}
 .memrow{margin-top:12px;flex-wrap:wrap}
+/* esercizi delle domande aperte */
+.exbox{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.exbox button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:inherit;color:inherit}
+.exh{margin:0 0 8px;font:800 15px/1.2 "Nunito",system-ui,sans-serif;color:var(--orange)}
+.extabs,.exgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.extab{min-height:44px;border-radius:13px;border:1px solid var(--line);background:var(--card2);font-weight:700;font-size:15px;cursor:pointer}
+.exbox .extab.on{background:var(--orange);border-color:var(--orange);color:#101A38}
+.exhelp{margin:12px 0 10px;color:var(--muted);font-size:14.5px;line-height:1.4}
+.exlab{margin:12px 0 6px;color:var(--muted);font-size:13.5px;font-weight:700}
+.exlist{margin:0 0 12px;padding-left:22px;font-size:16px;line-height:1.45}
+.exlist li{margin-bottom:12px;padding-left:2px}
+.exlist li::marker{color:var(--muted);font-size:14px}
+.gap{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;min-width:92px;min-height:38px;margin:2px;padding:2px 10px;border-radius:10px;border:2px solid var(--muted);background:var(--card2);font-size:16px;font-weight:700;cursor:pointer}
+.gap.empty{border-style:dashed}
+.gap.sel{border-color:var(--orange);border-style:solid}
+.exbank{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.exw{min-height:44px;padding:6px 14px;border-radius:13px;border:1px solid var(--line);background:var(--card2);font-size:16px;font-weight:700;cursor:pointer}
+.exbank .exw:disabled{opacity:.3}
+.excol{display:grid;gap:8px;margin-bottom:12px}
+.exit{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 12px;text-align:left;border-radius:13px;border:2px solid var(--line);background:transparent;font-size:15.5px;line-height:1.35;cursor:pointer}
+.exgrid .exit{font-weight:700;font-size:15px;overflow-wrap:anywhere;hyphens:auto}
+.exit.sel{border-color:var(--orange)}
+.exn{flex:none;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:var(--paper);font-weight:700;font-size:13px}
+.exit.sel .exn{background:var(--orange);color:#101A38}
+.exit em{display:block;margin-top:4px;font-style:normal;font-weight:700;font-size:14px;color:var(--bad)}
+.exbox .ok:is(.gap,.exw,.exit){border-color:var(--ok);background:var(--ok-bg);opacity:1}
+.exbox .bad:is(.gap,.exw,.exit){border-color:var(--bad);background:var(--bad-bg);opacity:1}
+.gap.bad{text-decoration:line-through}
+.exfix{font-weight:700;color:var(--ok)}
+.extf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.exwhy{margin:8px 0 0;font-size:15px;line-height:1.4}
+.exwhy.ok b,.exend.ok b{color:var(--ok)}
+.exwhy.bad b,.exend.bad b{color:var(--bad)}
+.exmsg{min-height:22px;margin:0;color:var(--bad);font-size:15px;font-weight:700}
+.exend{display:flex;align-items:center;justify-content:space-between;gap:12px}
 </style>
 </head>
 <body>
@@ -1665,13 +1700,176 @@ function openLessonTag(p, q){
   return u ? `<button class="ltag" data-act="golesson" data-arg="${top.id}|${u.id}:${n}">${ico('open')} Risposta nella lezione ${n}</button>`
     : `<span class="ltag">${ico('open')} Risposta nelle lezioni ${n}</span>`;
 }
+/* Esercizi delle domande aperte: materia → domanda. Tutto è scritto qui (nessuna chiamata a un'IA) e viene solo dal testo della risposta.
+   fill = 5 frasi con la parola da inserire tra {graffe}; pairs = 4 [concetto, spiegazione]; tf = 5 [affermazione, vera?, perché];
+   order = 4 frasi nell'ordine in cui compaiono nella risposta. */
+const OPEN_EX = {
+ "GEOGRAFIA CULTURALE": {
+  "Ubicazione, direzione e distanza nella geografia culturale": {
+   fill: [
+    "L’ubicazione {assoluta} è espressa con le coordinate di latitudine e longitudine.",
+    "L’ubicazione {relativa} è definita rispetto ad altri luoghi.",
+    "La direzione può essere indicata con i punti {cardinali}.",
+    "Lo studio della distanza comporta la valutazione dell’{accessibilità}.",
+    "La «prima legge della geografia» è di {Tobler}."
+   ],
+   pairs: [
+    ["Ubicazione assoluta", "Si esprime con le coordinate di latitudine e longitudine"],
+    ["Direzione relativa e culturale", "Si usa quando si parla del «Sud» o dell’«Oriente»"],
+    ["Distanza", "Si misura in chilometri oppure in tempo, costo e percezione"],
+    ["Prima legge della geografia", "Tutto è collegato a tutto, ma le cose vicine lo sono di più"]
+   ],
+   tf: [
+    ["L’ubicazione relativa di un luogo può cambiare nel tempo.", true, "È definita rispetto ad altri luoghi e può cambiare nel tempo."],
+    ["La direzione assoluta si indica con latitudine e longitudine.", false, "Si indica con i punti cardinali. Latitudine e longitudine servono per l’ubicazione assoluta."],
+    ["La distanza si può misurare soltanto in chilometri.", false, "Si può misurare anche in tempo, costo e percezione."],
+    ["Parlare di «Oriente» è un esempio di direzione relativa e culturale.", true, "«Sud» e «Oriente» sono gli esempi di direzione relativa e culturale."],
+    ["Secondo Tobler le cose lontane sono più collegate di quelle vicine.", false, "È il contrario: le cose vicine sono più collegate di quelle lontane."]
+   ],
+   order: [
+    "Ubicazione, direzione e distanza sono i concetti spaziali di base della geografia.",
+    "L’ubicazione può essere assoluta, con le coordinate, o relativa, rispetto ad altri luoghi.",
+    "La direzione può essere assoluta, con i punti cardinali, o relativa e culturale.",
+    "La distanza si misura in chilometri oppure in tempo, costo e percezione."
+   ]
+  },
+  "Qual è il nesso fra cultura e radici?": {
+   fill: [
+    "La cultura è l’insieme dei modelli di {comportamento}, delle conoscenze, degli adattamenti e dei sistemi sociali di un gruppo.",
+    "Il luogo d’origine di una cultura è il suo {focolaio} culturale.",
+    "Le radici danno {identità} e senso di appartenenza.",
+    "Le radici si leggono nel {paesaggio} culturale.",
+    "La cultura non è {statica}: si diffonde e cambia."
+   ],
+   pairs: [
+    ["Cultura", "Modelli di comportamento, conoscenze, adattamenti e sistemi sociali appresi e trasmessi"],
+    ["Focolaio culturale", "Il luogo d’origine di una cultura"],
+    ["Paesaggio culturale", "La superficie terrestre trasformata dall’azione umana"],
+    ["Innovazione, diffusione e acculturazione", "I processi attraverso cui la cultura cambia"]
+   ],
+   tf: [
+    ["La cultura si apprende e si trasmette di generazione in generazione.", true, "Un gruppo la apprende e la trasmette di generazione in generazione."],
+    ["Le radici riguardano solo il luogo d’origine, non la lingua o la religione.", false, "Comprendono anche una storia, una lingua e una religione condivise."],
+    ["Le radici danno identità e senso di appartenenza.", true, "Sono proprio le radici a dare identità e senso di appartenenza."],
+    ["Il paesaggio culturale è la natura non toccata dall’uomo.", false, "È la superficie terrestre trasformata dall’azione umana."],
+    ["Quando la cultura cambia, perde ogni tratto delle proprie radici.", false, "Cambia, ma mantiene tratti che rimandano alle proprie radici."]
+   ],
+   order: [
+    "La cultura è ciò che un gruppo apprende e trasmette di generazione in generazione.",
+    "Le radici legano la cultura a un luogo d’origine e a una storia, una lingua e una religione condivise.",
+    "Le radici danno identità e si leggono nel paesaggio culturale.",
+    "La cultura però non è statica: cambia, pur mantenendo tratti delle proprie radici."
+   ]
+  },
+  "Qual è il significato di luogo in geografia culturale?": {
+   fill: [
+    "Il luogo è una porzione di spazio a cui le persone attribuiscono un {significato}.",
+    "Il clima e il rilievo sono attributi {fisici}.",
+    "La lingua, la religione e l’architettura sono attributi {culturali}.",
+    "I luoghi sono collegati tra loro da {flussi} di persone, merci e idee.",
+    "Il {senso} del luogo è il legame emotivo e identitario con un luogo."
+   ],
+   pairs: [
+    ["Luogo", "Una porzione di spazio a cui le persone attribuiscono un significato"],
+    ["Attributi fisici", "Il clima e il rilievo"],
+    ["Attributi culturali", "Lingua, religione, architettura e attività economiche"],
+    ["Senso del luogo", "Il legame emotivo e identitario che individui e comunità sviluppano"]
+   ],
+   tf: [
+    ["In geografia culturale il luogo è un semplice punto sulla carta.", false, "È una porzione di spazio a cui le persone attribuiscono un significato."],
+    ["Gli attributi fisici e culturali rendono unico ogni luogo.", true, "Ogni luogo è contraddistinto da attributi fisici e culturali che lo rendono unico."],
+    ["Le attività economiche sono un attributo fisico del luogo.", false, "Sono un attributo culturale. Attributi fisici sono, per esempio, clima e rilievo."],
+    ["I luoghi sono unici e quindi isolati tra loro.", false, "Sono collegati da flussi di persone, merci e idee."],
+    ["La geografia culturale studia anche i simboli e i valori associati ai luoghi.", true, "Li studia per il legame emotivo e identitario che le persone hanno con i luoghi."]
+   ],
+   order: [
+    "Il luogo è una porzione di spazio a cui le persone attribuiscono un significato.",
+    "Ogni luogo ha attributi fisici e culturali che lo rendono unico.",
+    "I luoghi sono collegati tra loro da flussi di persone, merci e idee.",
+    "Il «senso del luogo» è il legame emotivo e identitario con un luogo."
+   ]
+  }
+ }
+};
+const EX_TYPES = { fill: 'Completa', pairs: 'Abbinamenti', tf: 'Vero o falso', order: 'Riordina' };
+const EX_HELP = { fill: 'Tocca uno spazio, poi la parola giusta.', pairs: 'Tocca un concetto, poi la sua spiegazione.', tf: 'Per ogni frase scegli vero o falso.', order: 'Tocca le frasi nell’ordine in cui compaiono nella risposta.' };
+/* Tentativi in corso: restano solo in memoria e non toccano i progressi. */
+const EXS = {};
+function openEx(p, q){
+  const top = p.parent ? packOf(p.parent) : p, m = top && OPEN_EX[top.name.trim().toUpperCase()];
+  return (m && m[q]) || null;
+}
+/* Nuovo tentativo: rimescola parole, spiegazioni e frasi. */
+function exNew(d, type){
+  const ix = n => shuffle(Array.from({ length: n }, (_, i) => i)), s = { type, checked: false };
+  if (type === 'fill') Object.assign(s, { bank: ix(d.fill.length), put: d.fill.map(() => null), sel: 0 });
+  if (type === 'pairs') Object.assign(s, { left: ix(d.pairs.length), right: ix(d.pairs.length), sel: null, ok: [], bad: null, err: 0 });
+  if (type === 'tf') Object.assign(s, { list: ix(d.tf.length), ans: {} });
+  if (type === 'order'){ do s.list = ix(d.order.length); while (s.list.every((v, i) => v === i)); s.pick = []; }
+  return s;
+}
+const exWord = t => t.match(/\{(.+?)\}/)[1];
+function exEnd(good, tot, what){
+  const all = good === tot;
+  return `<div class="exend ${all ? 'ok' : 'bad'}"><b>${all ? 'Tutto giusto!' : `${good} su ${tot} ${what}`}</b><button class="btn ghost" data-act="exagain">${all ? 'Rifai' : 'Riprova'}</button></div>`;
+}
+function exBody(d, s){
+  if (s.type === 'fill'){
+    const words = d.fill.map(exWord), left = s.put.filter(v => v === null).length;
+    return `<ol class="exlist">${d.fill.map((t, i) => {
+      const v = s.put[i], good = v === i, [a, b] = t.split(/\{.+?\}/);
+      const gap = `<button class="gap${s.checked ? (good ? ' ok' : ' bad') : s.sel === i ? ' sel' : ''}${v === null ? ' empty' : ''}" data-act="exgap" data-arg="${i}" ${s.checked ? 'disabled' : ''} aria-label="Spazio ${i + 1}: ${v === null ? 'vuoto' : esc(words[v])}">${v === null ? '' : esc(words[v])}</button>`;
+      return `<li>${esc(a)}${gap}${s.checked && !good ? ` <span class="exfix">${esc(words[i])}</span>` : ''}${esc(b)}</li>`;
+    }).join('')}</ol>${s.checked ? exEnd(s.put.filter((v, i) => v === i).length, words.length, 'giuste')
+      : `<div class="exbank">${s.bank.map(w => `<button class="exw" data-act="exword" data-arg="${w}" ${s.put.includes(w) ? 'disabled' : ''}>${esc(words[w])}</button>`).join('')}</div>
+      <button class="btn primary wide" data-act="excheck" ${left ? 'disabled' : ''}>Controlla</button>`}`;
+  }
+  if (s.type === 'pairs'){
+    const cls = (side, i) => s.ok.includes(i) ? ' ok' : s.bad && s.bad[side] === i ? ' bad' : side === 0 && s.sel === i ? ' sel' : '';
+    const num = i => s.ok.includes(i) ? `<span class="exn">${s.ok.indexOf(i) + 1}</span>` : '';
+    const col = (side, list) => list.map(i => `<button class="exit${cls(side, i)}" data-act="${side ? 'exright' : 'exleft'}" data-arg="${i}" ${s.ok.includes(i) ? 'disabled' : ''}>${num(i)}<span>${esc(d.pairs[i][side])}</span></button>`).join('');
+    const done = s.ok.length === d.pairs.length;
+    return `<p class="exlab">Concetti</p><div class="exgrid">${col(0, s.left)}</div><p class="exlab">Spiegazioni</p><div class="excol">${col(1, s.right)}</div>
+      ${done ? `<div class="exend ${s.err ? 'bad' : 'ok'}"><b>${s.err ? `Completato con ${s.err} ${s.err === 1 ? 'errore' : 'errori'}` : 'Tutto giusto!'}</b><button class="btn ghost" data-act="exagain">${s.err ? 'Riprova' : 'Rifai'}</button></div>`
+      : `<p class="exmsg">${s.bad ? 'Non vanno insieme: riprova.' : ''}</p>`}`;
+  }
+  if (s.type === 'tf'){
+    const n = Object.keys(s.ans).length;
+    return `<ol class="exlist tf">${s.list.map(i => {
+      const [t, v, why] = d.tf[i], a = s.ans[i], put = a !== undefined;
+      const b = (val, lab) => `<button class="exw${put && val === v ? ' ok' : put && val === a ? ' bad' : ''}" data-act="extf" data-arg="${i}:${val ? 1 : 0}" ${put ? 'disabled' : ''}>${lab}</button>`;
+      return `<li>${esc(t)}<div class="extf">${b(true, 'Vero')}${b(false, 'Falso')}</div>${put ? `<p class="exwhy ${a === v ? 'ok' : 'bad'}"><b>${a === v ? 'Giusto.' : 'Sbagliato.'}</b> ${esc(why)}</p>` : ''}</li>`;
+    }).join('')}</ol>${n === d.tf.length ? exEnd(d.tf.filter((x, i) => s.ans[i] === x[1]).length, n, 'giuste') : ''}`;
+  }
+  const full = s.pick.length === d.order.length, show = s.checked ? s.pick : s.list;
+  return `<div class="excol">${show.map(i => { const k = s.pick.indexOf(i), good = k === i;
+    return `<button class="exit${s.checked ? (good ? ' ok' : ' bad') : k >= 0 ? ' sel' : ''}" data-act="exord" data-arg="${i}" ${s.checked ? 'disabled' : ''}><span class="exn">${k >= 0 ? k + 1 : ''}</span><span>${esc(d.order[i])}${s.checked && !good ? `<em>Va al posto ${i + 1}</em>` : ''}</span></button>`; }).join('')}</div>
+    ${s.checked ? exEnd(s.pick.filter((v, i) => v === i).length, d.order.length, 'al posto giusto') : `<button class="btn primary wide" data-act="excheck" ${full ? '' : 'disabled'}>Controlla</button>`}`;
+}
+function exInner(k){
+  const { d, s } = EXS[k];
+  return `<p class="exh">Esercizi</p><div class="extabs">${Object.entries(EX_TYPES).map(([t, n]) => `<button class="extab${s && s.type === t ? ' on' : ''}" data-act="extype" data-arg="${t}" aria-expanded="${!!(s && s.type === t)}">${n}</button>`).join('')}</div>
+    ${s ? `<p class="exhelp">${EX_HELP[s.type]}</p>${exBody(d, s)}` : ''}`;
+}
+function exBox(k, d){
+  EXS[k] = EXS[k] || {}; EXS[k].d = d;
+  return `<div class="exbox" data-ex="${esc(k)}">${exInner(k)}</div>`;
+}
+/* Cambia un esercizio e ridisegna solo il suo riquadro. */
+function exDo(el, fn){
+  const box = el.closest('.exbox'), e = box && EXS[box.dataset.ex]; if (!e) return;
+  const act = el.dataset.act, arg = el.dataset.arg;
+  fn(e, e.s); box.innerHTML = exInner(box.dataset.ex);
+  const f = [...box.querySelectorAll(`[data-act="${act}"]`)].find(b => b.dataset.arg === arg && !b.disabled);
+  if (f) f.focus({ preventScroll: true });
+}
 function vOpen(){
   const p = packOf(S.pid), o = (p && p.open) || [];
   if (!p){ S.view = 'home'; return vHome(); }
   const parent = p.parent ? packOf(p.parent) : null, mem = o.filter(q => q.mem === true).length;
   return `${parent ? back('openpart', parent.id) : back('open', p.id)}<p class="crumb">${parent ? esc(parent.name) + ' · ' : ''}Domande aperte</p><h2 class="title">${esc(p.name)}</h2>
   <p class="lede">${o.length} ${o.length === 1 ? 'domanda' : 'domande'} · ${mem} memorizzate. Tocca «Risposta» per aprirla; in fondo segna se l’hai memorizzata.</p>
-  ${o.map((q, i) => { const src = openAudio(p, q.q), k = 'oq-' + p.id + '-' + i; return `<article class="qcard openq">
+  ${o.map((q, i) => { const ex = openEx(p, q.q), src = ex ? '' : openAudio(p, q.q), k = 'oq-' + p.id + '-' + i; return `<article class="qcard openq">
     <p class="q">${i + 1}. ${esc(q.q)}</p>
     <div class="oqtags">${openLessonTag(p, q.q)}<span class="memtag${q.mem === true ? ' ok' : ''}">${q.mem === true ? '✓ Memorizzata' : 'Da memorizzare'}</span></div>
     <details class="oqans" data-key="${k}" ${S.open.has(k) ? 'open' : ''}><summary>Risposta</summary>
@@ -1681,7 +1879,7 @@ function vOpen(){
         <button class="btn ${q.mem === true ? 'primary' : 'ghost'}" data-act="omem" data-arg="${i}:1">✓ Memorizzata</button>
         <button class="btn ${q.mem === false ? 'primary' : 'ghost'}" data-act="omem" data-arg="${i}:0">Non memorizzata</button>
       </div>
-    </details></article>`; }).join('')}`;
+    </details>${ex ? exBox(k, ex) : ''}</article>`; }).join('')}`;
 }
 function lessonImages(p, n){
   const top = p.parent ? packOf(p.parent) : p;
@@ -2232,6 +2430,22 @@ const H = {
       const tag = art.querySelector('.memtag'); if (tag){ tag.textContent = q.mem ? '✓ Memorizzata' : 'Da memorizzare'; tag.classList.toggle('ok', q.mem); }
     } else render();
   },
+  /* esercizi delle domande aperte */
+  extype(t, el){ exDo(el, e => { e.s = e.s && e.s.type === t ? null : exNew(e.d, t); }); },
+  exagain(_, el){ exDo(el, e => { e.s = exNew(e.d, e.s.type); }); },
+  excheck(_, el){ exDo(el, (e, s) => { s.checked = true; }); },
+  exgap(i, el){ exDo(el, (e, s) => { s.put[+i] = null; s.sel = +i; }); },
+  exword(w, el){ exDo(el, (e, s) => { if (s.sel === null) return; s.put[s.sel] = +w; const n = s.put.indexOf(null); s.sel = n < 0 ? null : n; }); },
+  exleft(i, el){ exDo(el, (e, s) => { s.sel = s.sel === +i ? null : +i; s.bad = null; }); },
+  exright(i, el){
+    exDo(el, (e, s) => {
+      if (s.sel === null) return;
+      if (s.sel === +i){ s.ok.push(+i); s.bad = null; } else { s.bad = [s.sel, +i]; s.err++; }
+      s.sel = null;
+    });
+  },
+  extf(x, el){ exDo(el, (e, s) => { const [i, v] = x.split(':'); s.ans[i] = v === '1'; }); },
+  exord(i, el){ exDo(el, (e, s) => { const k = s.pick.indexOf(+i); if (k >= 0) s.pick.splice(k, 1); else s.pick.push(+i); }); },
   opentest(){
     const p = packOf(S.pid), o = (p && p.open) || [];
     if (!o.length) return toast('Le domande aperte di questa parte non sono ancora state inserite');
