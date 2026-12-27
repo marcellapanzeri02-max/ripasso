@@ -152,8 +152,9 @@ textarea{resize:vertical;min-height:110px}
 .yours{color:var(--bad);font-size:15px}
 .unsure{color:#FF5C5C!important}
 .gr-g{--gr:#4FD17F}.gr-y{--gr:#FFD84D}.gr-r{--gr:#FF5C5C}
-.q[class*=gr-],.review b[class*=gr-],.grm b{color:var(--gr)!important}
+.q[class*=gr-],.review b[class*=gr-],.grm b,.grn{color:var(--gr)!important}
 .grm{border-left:6px solid var(--gr)}
+.donebox .modes{margin:0 0 14px;padding:0}.donebox .mode{width:100%;min-width:0;margin:0;box-sizing:border-box}
 .hlt{color:var(--hl-ink);background:var(--hl);padding:0 .15em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
 #toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:.25s;max-width:calc(100% - 32px);text-align:center;z-index:10}
@@ -1387,7 +1388,7 @@ function vSubject(p){
   <div class="seg tabs${ling ? ' three' : ''}" role="radiogroup" aria-label="Parte della materia">
     <button role="radio" aria-checked="${S.part === 'lessons'}" data-act="part" data-arg="lessons">Lezioni<small>${lessons.length} lezioni</small></button>
     <button role="radio" aria-checked="${S.part === 'quiz'}" data-act="part" data-arg="quiz">Paniere<small>${units.length} parti</small></button>${ling ? `
-    <button role="radio" aria-checked="${S.part === 'grosso'}" data-act="part" data-arg="grosso">Grosso<small>${GROSSO.length} extra</small></button>` : ''}
+    <button role="radio" aria-checked="${S.part === 'grosso'}" data-act="part" data-arg="grosso">Grosso<small>${GR_PARTS.length} parti</small></button>` : ''}
   </div>`;
   /* passata la data d'esame impostata in Esami si chiede se è stato dato (a ogni rientro, finché la risposta è no) */
   const datePast = !!p.examDate && daysTo(p.examDate) < 0;
@@ -4445,7 +4446,7 @@ const GROSSO = [
   ["Indicare il rapporto di iponimia/iperonimia non corretto",["documento/patente","colore/rosso","sport/scherma","mocassino/stivale"],3,"g","Lezione 43: l’iponimo è un tipo dell’iperonimo. Il mocassino non è un tipo di stivale."],
   ["Non è legata da un rapporto di sinonimia la coppia di lessemi",["redarguire/sgridare","ascendere/scendere","cagione/causa","ascendere/salire"],1,"g","Lezione 43: sono di significato opposto, quindi antonimi."],
   ["Graduabilità e bipolarità sono legate a",["la sinonimia","l'omonimia","l'antonimia","la polisemia"],2,"g","Lezione 44: gli antonimi possono essere graduabili."],
-  ["La metaforizzazione può avviare un processo di",["denotazione","connotazione","omonimia","polisemia"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
+  ["La metaforizzazione può avviare un processo di",["denotazione","connotazione","omonimia","polisemia"],1,"r","Soluzione presa da Daypo, non ufficiale. Attenzione: nel paniere di Langella è la polisemia ad aumentare con l’estensione metaforica, quindi qui la soluzione è dubbia."],
   ["Contiene una metonimia la frase",["vuoi bere una lattina?","il Quirinale voterà","tutte le risposte sono corrette","ho finito di studiare Omero"],2,"g","Lezione 44: contenitore per contenuto, simbolo per istituzione e altri rapporti di vicinanza."],
   ["Indicare il rapporto di iponimia/iperonimia non corretto",["calzatura/stivale","materia/chimica","mezzo di trasporto/bus","biscotto/torta"],3,"g","Lezione 43: l’iponimo è un tipo dell’iperonimo. La torta non è un tipo di biscotto. Daypo indica invece materia/chimica."],
   ["\"Sull'orlo della catastrofe\" contiene una",["polisemica","catena iponimica","catena iperonimica","polirematica"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
@@ -4511,14 +4512,161 @@ const GROSSO = [
   ["Alcune delle ipotesi di Krashen riguardano",["monitor","apprendimento/acquisizione","apprendimento/acquisizione e monitor","il dispositivo"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."],
   ["Lo spagnolo studiato in Italia è",["L2","lingua etnica","LS","L1"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione presa da Daypo, non ufficiale."]
 ];
-const GR_LV = { g: ['Verde', 'Ricavabile dalla dispensa'], y: ['Giallo', 'Si può dedurre'], r: ['Rosso', 'Non c’è nelle dispense: a caso'] };
+/* Paniere corretto della Grosso (133 domande chiuse, eCampus 01/03/2022): come sopra, più il numero di lezione */
+const GROSSO_P = [
+  ["Su cosa è incentrata la funzione emotiva?",["sul destinatario","sul messaggio","sulla realtà esterna","sull'emittente"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",5],
+  ["Su cosa è incentrata la funzione conativa?",["sul messaggio","sull'emittente","sul destinatario","sulla realtà esterna"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",5],
+  ["Su cosa è incentrata la funzione metalinguistica?",["sulla lingua stessa","sull'emittente","sulla realtà esterna","sul messaggio"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",5],
+  ["Su cosa è incentrata la funzione poetica?",["sul messaggio","sull'emittente","sulla realtà esterna","sul destinatario"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",5],
+  ["Su cosa è incentrata la funzione referenziale?",["sulla realtà esterna","sul destinatario","sull'emittente","sul messaggio"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",5],
+  ["Su cosa è incentrata la funzione fatica?",["sulla realtà esterna","sul destinatario","sul canale","sul messaggio"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",5],
+  ["Individua tra le parole seguenti quella che presenta una vibrante dentale",["rosmarino","menta","basilico","salvia"],0,"y","Lezione 14: la dispensa chiama rotici i suoni r, in cui la lingua può vibrare. Qui solo rosmarino contiene una r.",9],
+  ["Individua tra le parole seguenti quella che presenta una laterale palatale",["figliastro","patrigno","fratello","sorellastra"],0,"y","Lezione 14: spiega le laterali (i suoni l). Quella palatale è il suono gl di figliastro.",9],
+  ["Individua tra le parole seguenti quella che presenta una nasale velare",["computer","inferno","ombrello","panchina"],3,"y","Lezione 15: la nasale si adatta alla consonante che segue. In panchina segue una c dura, che è velare.",9],
+  ["Individua tra le parole seguenti quella che presenta una nasale palatale",["inficiare","agnosticismo","islam","idolatrare"],1,"g","Lezione 14: la nasale palatale è il suono [ɲ] del francese agneau, cioè il nostro gn.",9],
+  ["Individua tra le parole seguenti quella che presenta una nasale dentale",["dama","crema","nano","lama"],2,"y","Lezione 14: spiega le nasali. Tra le opzioni solo nano contiene una n.",9],
+  ["Individua tra le parole seguenti quella che presenta una nasale bilabiale",["nuvola","gnocco","muffola","pantofole"],2,"g","Lezione 14: [m] è una nasale prodotta con le due labbra.",9],
+  ["Individua tra le parole seguenti quella che presenta un'affricata palatale sorda",["uccello","pesce","mammifero","muschio"],0,"g","Lezione 14: [tʃ] è l’affricata sorda, come in church (la c di “cena”).",9],
+  ["Individua tra le parole seguenti quella che presenta una nasale labiodentale",["inoltre","ancora","ma","invece"],3,"y","Lezione 15: la nasale si adatta alla consonante che segue. In invece segue una v, che è labiodentale.",9],
+  ["Individua tra le parole seguenti quella che presenta un'affricata dentale sorda",["Concetta","Lorenza","Francesca","Luigia"],1,"y","Lezione 14: un’affricata unisce occlusiva e fricativa. Nella z di Lorenza sono t e s.",9],
+  ["Individua tra le parole seguenti quella che presenta un'affricata palatale sonora",["Luigi","Enzo","Cino","Matteo"],0,"g","Lezione 14: [dʒ] è l’affricata sonora, come in judge (la g di “gelo”).",9],
+  ["In quale parola è presente un'approssimante?",["dio","dea","leale","pieno"],3,"g","Lezioni 14 e 15: le semivocali sono approssimanti. Qui la i del dittongo si pronuncia [j], come in piede.",10],
+  ["Quale vocoide corrisponde alla descrizione: alto?",["a","e","o","i"],3,"g","Lezione 15: la [i] è la vocale più anteriore ed è chiusa, cioè alta: la lingua è vicina al palato.",10],
+  ["In quale lingua è presente una vocale anteriore alta e arrotondata?",["spagnolo","francese","portoghese","italiano"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",10],
+  ["In quale parola compare la vocale centrale bassa?",["venuto","venga","viene","venni"],1,"g","Lezione 15: la [a] ha la massima apertura (bassa) e una posizione intermedia (centrale).",10],
+  ["In quale parola compare la vocale anteriore alta?",["acqua","vino","pane","uva"],1,"g","Lezione 15: la [i] è la vocale più anteriore ed è chiusa, cioè alta: la lingua è vicina al palato.",10],
+  ["In quale parola è presente un'approssimante?",["farmacia","ieri","Francia","Maria"],1,"g","Lezioni 14 e 15: le semivocali sono approssimanti. Qui la i del dittongo si pronuncia [j], come in piede.",10],
+  ["In quale parola è presente un'approssimante posteriore?",["ruota","Bulgaria","siete","leale"],0,"g","Lezioni 14 e 15: le semivocali sono approssimanti. Qui la u si pronuncia [w], legata alla [u], che è posteriore.",10],
+  ["In quale parola è presente un'approssimante anteriore?",["Miele","Vuoto","Leale","Francia"],0,"g","Lezioni 14 e 15: le semivocali sono approssimanti. Qui la i del dittongo si pronuncia [j], come in piede.",10],
+  ["Quale vocoide corrisponde alla descrizione: basso?",["u","e","a","i"],2,"g","Lezione 15: la [a] ha la massima apertura, cioè la lingua è bassa, lontana dal palato.",10],
+  ["Quale tra questi è una parte del discorso invariabile?",["pronomi","verbi","aggettivi","avverbi"],3,"y","Lezione 33: nomina le parti del discorso, ma non quali sono invariabili. L’avverbio non cambia genere né numero.",14],
+  ["Nella frase \"Luca mangia questo panino\", \"questo\" è un",["pronome","verbo","aggettivo","avverbio"],2,"g","Lezione 37: questo e quello sono aggettivi dimostrativi (questo cane).",14],
+  ["\"facendo\" è un",["avverbio","pronome","nome","verbo"],3,"y","Le dispense non parlano di gerundio, ma facendo è una forma del verbo fare.",14],
+  ["\"bene\" è un",["pronome","avverbio","aggettivo","verbo"],1,"y","Lezione 36: gli avverbi danno informazioni su tempo, modo o luogo. Qui si indica il modo.",14],
+  ["\"buono\" è un",["pronome","aggettivo","avverbio","verbo"],1,"y","Lezione 29: l’aggettivo concorda con il nome (buono, buona, buoni).",14],
+  ["\"il\" è un",["pronome","aggettivo","articolo","avverbio"],2,"g","Lezione 29: la dispensa cita gli articoli il/la e un/una.",14],
+  ["\"ma\" è una",["congiunzione","locuzione","preposizione","interiezione"],0,"y","Lezione 37: parla delle congiunzioni coordinanti e, o, tuttavia. Ma non è citata, però funziona allo stesso modo.",14],
+  ["\"questo\" è un",["aggettivo","avverbio","verbo","nome"],0,"g","Lezione 37: questo e quello sono aggettivi dimostrativi (questo cane).",14],
+  ["Nella frase \"Emanuele studia veloce psicologia\", \"veloce\" è un",["aggettivo","avverbio","nome","pronome"],1,"y","Lezione 36: gli avverbi danno informazioni su tempo, modo o luogo. Qui si indica il modo.",14],
+  ["Quale tra questi è una parte del discorso variabile?",["preposizione","articolo","avverbio","congiunzione"],1,"y","Lezione 29: l’articolo concorda in genere con il nome, quindi cambia forma.",14],
+  ["Quale tra questi è un morfema libero?",["cane","città","pasta","casa"],1,"y","Lezione 26: un morfo libero può stare da solo. Questa parola non cambia al plurale, quindi non ha una desinenza da staccare.",16],
+  ["Quali di questi non è un allomorfo di \"spegnere\"?",["speng","spes","spent","spegn"],1,"y","Lezione 31: gli allomorfi sono varianti di uno stesso morfema. Si trovano spegn-o, speng-o, spent-o, ma non spes-.",16],
+  ["Quale tra questi è un morfema libero?",["strage","disastro","calamita","calamità"],3,"y","Lezione 26: un morfo libero può stare da solo. Questa parola non cambia al plurale, quindi non ha una desinenza da staccare.",16],
+  ["Quale tra questi è un morfema legato?",["comò","città","attività","letto"],3,"y","Lezione 26: un morfo legato ha bisogno di altri morfi. In letto la radice lett- vuole la desinenza -o. Le altre parole non cambiano al plurale.",16],
+  ["Quale tra questi è un morfema libero?",["falso","vero","verità","bugia"],2,"y","Lezione 26: un morfo libero può stare da solo. Questa parola non cambia al plurale, quindi non ha una desinenza da staccare.",16],
+  ["Quale tra questi è un morfema libero?",["lavoro","proposta","attività","faccenda"],2,"y","Lezione 26: un morfo libero può stare da solo. Questa parola non cambia al plurale, quindi non ha una desinenza da staccare.",16],
+  ["Quale tra questi è un morfema libero?",["sedia","letto","comò","armadio"],2,"y","Lezione 26: un morfo libero può stare da solo. Questa parola non cambia al plurale, quindi non ha una desinenza da staccare.",16],
+  ["Quale tra questi è un morfema libero?",["mamma","papà","nonno","nonna"],1,"y","Lezione 26: un morfo libero può stare da solo. Questa parola non cambia al plurale, quindi non ha una desinenza da staccare.",16],
+  ["Quali di questi non è un allomorfo di \"volere\"",["vorr","vuol","vol","vols"],3,"y","Lezione 31: gli allomorfi sono varianti di uno stesso morfema. Si trovano vorr-ei, vuol-e, vol-ere, ma non vols-.",16],
+  ["Quali di questi non è un allomorfo di \"tenere\"?",["ter","teng","tenn","tien"],0,"y","Lezione 31: gli allomorfi sono varianti di uno stesso morfema. Si trovano teng-o, tenn-i, tien-e, ma non ter-.",16],
+  ["Dal punto di vista dell'analisi morfologica, la parola \"fornaio\" è",["deverbale nominale","denominale aggettivale","denominale verbale","denominale nominale"],3,"y","Lezione 28: spiega la derivazione, ma non usa questi termini. Il primo dice da che parola si parte, il secondo che cosa si ottiene: forno (nome) → fornaio (nome).",18],
+  ["Dal punto di vista dell'analisi morfologica, la parola \"allegria\" è",["deaggettivale nominale","denominale nominale","deaggettivale aggettivale","denominale verbale"],0,"y","Lezione 28: spiega la derivazione, ma non usa questi termini. Il primo dice da che parola si parte, il secondo che cosa si ottiene: allegro (aggettivo) → allegria (nome).",18],
+  ["Dal punto di vista dell'analisi morfologica, la parola \"verdeggiare\" è",["deaggettivale verbale","denominale aggettivale","deverbale nominale","deverbale aggettivale"],0,"y","Lezione 28: spiega la derivazione, ma non usa questi termini. Il primo dice da che parola si parte, il secondo che cosa si ottiene: verde (aggettivo) → verdeggiare (verbo).",18],
+  ["Dal punto di vista dell'analisi morfologica, la parola \"canticchiare\" è",["denominale verbale","deaggettivale verbale","deverbale verbale","deverbale nominale"],2,"y","Lezione 28: spiega la derivazione, ma non usa questi termini. Il primo dice da che parola si parte, il secondo che cosa si ottiene: cantare (verbo) → canticchiare (verbo).",18],
+  ["Dal punto di vista dell'analisi morfologica, la parola \"lodevole\" è",["deaggettivale aggettivale","denominale nominale","deverbale nominale","denominale aggettivale"],3,"y","Lezione 28: spiega la derivazione, ma non usa questi termini. Il primo dice da che parola si parte, il secondo che cosa si ottiene: lode (nome) → lodevole (aggettivo).",18],
+  ["Dal punto di vista dell'analisi morfologica, la parola \"manesco\" è",["deaggettivale verbale","deverbale nominale","denominale nominale","denominale aggettivale"],3,"y","Lezione 28: spiega la derivazione, ma non usa questi termini. Il primo dice da che parola si parte, il secondo che cosa si ottiene: mano (nome) → manesco (aggettivo).",18],
+  ["Dal punto di vista dell'analisi morfologica, la parola \"petaloso\" è",["denominale aggettivale","deaggettivale nominale","deaggettivale aggettivale","deverbale nominale"],0,"y","Lezione 28: spiega la derivazione, ma non usa questi termini. Il primo dice da che parola si parte, il secondo che cosa si ottiene: petalo (nome) → petaloso (aggettivo).",18],
+  ["Dal punto di vista dell'analisi morfologica, la parola \"liberale\" è",["denominale nominale","deaggettivale nominale","denominale aggettivale","deaggettivale aggettivale"],3,"y","Lezione 28: spiega la derivazione, ma non usa questi termini. Il primo dice da che parola si parte, il secondo che cosa si ottiene: libero (aggettivo) → liberale (aggettivo).",18],
+  ["Dal punto di vista dell'analisi morfologica, la parola \"fischiettare\" è",["deverbale nominale","deaggettivale verbale","denominale verbale","deverbale verbale"],3,"y","Lezione 28: spiega la derivazione, ma non usa questi termini. Il primo dice da che parola si parte, il secondo che cosa si ottiene: fischiare (verbo) → fischiettare (verbo).",18],
+  ["Dal punto di vista dell'analisi morfologica, la parola \"saccheggio\" è",["denominale nominale","deaggettivale nominale","denominale verbale","deverbale verbale"],0,"y","Lezione 28: spiega la derivazione, ma non usa questi termini. Il primo dice da che parola si parte, il secondo che cosa si ottiene: sacco (nome) → saccheggio (nome).",18],
+  ["Indicare quale sequenza è, rispetto alla composizione, impossibile in italiano",["V+Agg","N+V","V+N","V+Avv"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",20],
+  ["Indicare quale possibilità di flessione non si realizza in italiano per i composti",["la flessione della seconda parola","l'invariabilità flessionale","la flessione della prima parola","nessuna delle risposte"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto. Attenzione: la soluzione è dubbia: in capostazione → capistazione cambia proprio la prima parola.",20],
+  ["Indicare quale sequenza è, rispetto alla composizione, impossibile in italiano",["N+Agg","N+V","N+N","N+Prep"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",20],
+  ["Indicare quale sequenza è, rispetto alla composizione, impossibile in italiano",["Prep+V","Prep+Prep","Prep+Avv","Prep+N"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",20],
+  ["Indicare quale sequenza è, rispetto alla composizione, impossibile in italiano",["Agg+N","Agg+Prep","Agg+Agg","N+Agg"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",20],
+  ["Indicare quale delle seguenti sequenze non è più produttiva in italiano",["A+A","V+N","N+N","V+V"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",20],
+  ["Come avviene la trascrizione morfologica?",["non avviene fra parentesi","tra parentesi graffe","tra parentesi tonde","tra parentesi quadre"],1,"g","Lezione 26: i morfemi sono scritti tra parentesi graffe, per esempio {plurale e maschile}.",20],
+  ["Quale tra questi è un verbo parasintetico?",["distinguere","sbadigliare","abbottonare","parcheggiare"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",20],
+  ["Che cosa riguarda il supplettivismo?",["un aspetto della fonologia","la capacità di un morfema derivativo di sostituirne un altro","un caso particolare di sinonimia","la distribuzione complementare dei morfemi derivativi per le due forme"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto. Attenzione: la lezione 27 dice un’altra cosa: nel suppletivismo una radice è sostituita da una forma del tutto diversa (go/went).",20],
+  ["Indicare quale legge tutela le lingue di minoranza",["Nessuna delle risposte precedenti","492/89","482/99","482/90"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",26],
+  ["Oltre al sardo e all'italiano, cosa si parla in Sardegna?",["Walser","Grico","Catalano","Franco-Provenzale"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",27],
+  ["Dove si parla l'occitano?",["Piemonte e Puglia","Piemonte e Valle d'Aosta","Piemonte, Valle d'Aosta e Puglia","Piemonte e Calabria"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",27],
+  ["Dove si parla il franco-provenzale?",["Piemonte, Valle d'Aosta e Puglia","Piemonte, Valle d'Aosta e Calabria","Piemonte e Valle d'Aosta","Piemonte e Lombardia"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",27],
+  ["Si può definire il romanés una lingua",["neolatina","di minoranza","artificiale","pianificata"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",27],
+  ["Chi ha promosso, per la varietà americana dell'inglese, la riforma ortografica?",["Chomsky","Webster","Crystal","Zamenhof"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",27],
+  ["A cosa alludeva l'Académie Française con \"bel usage\"?",["La lingua del clero","La lingua del re","La lingua della corte","La lingua del popolo"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",27],
+  ["L'Accademia della Crusca è stata fondata nel",["1265","1582","1827","1635"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",27],
+  ["Chi è l'inventore dell'esperanto?",["Balboni","Crystal","Chomsky","Zamenhof"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",27],
+  ["Completare la frase: l'esperanto è definibile come una lingua",["a posteriori, in parte naturalistica","a posteriori, minimale viva","a priori, con radici naturali","a posteriori, minimale morta"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",27],
+  ["Colui che compie l'azione è un",["soggetto psicologico","soggetto grammaticale","soggetto sintagmatico","soggetto logico"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",29],
+  ["\"Lei studia\". \"Lei\" è il",["Nuovo","Tema","Rema","Predicato"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",29],
+  ["Completare la frase: il tema spesso coincide con il",["predicato","nuovo","dato","rema"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",29],
+  ["Completare la frase: il rema spesso coincide con il",["predicato","nuovo","tema","dato"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",29],
+  ["A quale analisi appartengono tema e rema?",["funzionale","sintagmatica","tematica","fonologica"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",29],
+  ["\"Urlare qui, non se ne parla neppure\". \"Urlare qui\" è un",["Predicato sospeso","Nuovo sospeso","Rema sospeso","Tema sospeso"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",29],
+  ["\"Io sì che voglio superare l'esame\". \"Io sì\" è il",["tema","soggetto logico","nuovo","rema"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",29],
+  ["\"Con Stefano non siamo mai stati a cena\". \"Con Stefano\" è il",["Soggetto grammaticale","Tema","Rema","Nuovo"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",29],
+  ["\"Nora, il suo manto è focato\". \"Nora\" è un",["Predicato sottointeso","Tema","Rema","Pretema"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",29],
+  ["Chi ha introdotto la grammatica valenziale?",["Selinker","La Scuola generativista","Chomsky","Tesnière"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",30],
+  ["Un'unità che prova un processo psicologico è definita",["agente","esperiente","paziente","strumento"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",30],
+  ["Nella frase \"Luca ha regalato delle rose rosse a Miriam\", Miriam è",["strumento","beneficiario","tema","rema"],1,"y","Lezione 35: “a Miriam” è l’oggetto indiretto, cioè chi riceve. Il termine beneficiario non c’è.",30],
+  ["Indicare, tra i seguenti, il verbo monovalente",["andare","dire","dare","miagolare"],3,"g","Lezione 35: i verbi monovalenti hanno un solo argomento, il soggetto.",30],
+  ["Indicare, tra i seguenti, il verbo monovalente",["starnutire","andare","dare","dire"],0,"g","Lezione 35: i verbi monovalenti hanno un solo argomento, il soggetto.",30],
+  ["Indicare, tra i seguenti, il verbo bivalente",["sbadigliare","tossire","dare","andare"],3,"g","Lezione 35: i verbi bivalenti hanno due argomenti (chi va, dove).",30],
+  ["Indicare, tra i seguenti, il verbo trivalente",["andare","tossire","sbadigliare","dare"],3,"g","Lezione 35: i verbi trivalenti hanno tre argomenti (chi dà, che cosa, a chi).",30],
+  ["Indicare, tra i seguenti, il verbo zerovalente",["Accendere","Cantare","Nevicare","Amare"],2,"g","Lezione 35: i verbi meteorologici come piovere non hanno argomenti (avalenti, cioè zerovalenti).",30],
+  ["Indicare, tra i seguenti, il verbo zerovalente",["Grandinare","Sorgere","Giocare","Uscire"],0,"g","Lezione 35: i verbi meteorologici come piovere non hanno argomenti (avalenti, cioè zerovalenti).",30],
+  ["Indicare, tra i seguenti, il verbo tetravalente",["chiarire","aprire","grandinare","vendere"],3,"y","Lezione 35: la valenza è il numero di argomenti. Qui sono quattro: chi vende, che cosa, a chi, a quanto.",30],
+  ["Nella frase \"l'osso è stato mangiato dal cane\", il cane è",["strumento","agente","destinatario","paziente"],1,"g","Lezione 35: l’agente è chi compie l’azione, anche in una frase passiva.",30],
+  ["Completare la frase: le norme sociolinguistiche",["nessuna delle risposte","riguardano una comunità ristretta","riguardano una comunità coesa","riguardano una comunità estesa"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",41],
+  ["Completare la frase: le norme sociali",["non sono ufficiali","sono solo grammaticali","sono determinate dalle istituzioni","sono statiche"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",41],
+  ["Completare la frase: le norme a priori",["sono imposte dal popolo","si basano su un consenso non ancora in essere","non sono sociolinguistiche","sono solo pragmatiche"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",41],
+  ["Come si chiama il processo di creazione di una norma?",["grammatica","normazione","normalizzazione","norma statistica"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",41],
+  ["Come si chiama il processo di estensione di una norma?",["norma statistica","estensione","normazione","normalizzazione"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",41],
+  ["Completare la frase: le norme spontanee sono",["naturali","nessuna delle risposte","relative al singolo parlante","imposte dalla comunità"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",41],
+  ["Completare la frase: le norme qualitative sono",["imposte da un parlante","naturali","nessuna delle risposte","imposte dall'alto"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",41],
+  ["Che tipo di ente è l'Accademia della Crusca?",["normativo","nessuna delle risposte","grammaticale","descrittivo"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",41],
+  ["Indicare, tra i seguenti, uno dei più noti studiosi delle norme per l'italiano:",["Serianni","Muljacic","Dubois","De Saussure"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",41],
+  ["Mettere in ordine, dal livello micro al livello macro",["proposizione>periodo>enunciato>discorso>testo","periodo>proposizione>enunciato>testo>discorso","proposizione>enunciato>periodo>testo>discorso","proposizione>periodo>enunciato>testo>discorso"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto. Attenzione: questa soluzione mette il testo al livello più alto, mentre un’altra domanda del paniere (lezione 42) indica il discorso. Una delle due è probabilmente sbagliata.",42],
+  ["La parola \"testo\" ha un etimo che rimanda",["al prodotto","alla coesione","al processo","alla coerenza"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",42],
+  ["A chi dobbiamo il conio del sintagma \"linguistica testuale\"?",["Grice","Greimas","Coseriu","Benveniste"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",42],
+  ["Se si parla più del necessario, si viola la massima di",["modo","relazione","quantità","qualità"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",42],
+  ["Se si devia il discorso, si viola la massima di",["quantità","relazione","modo","qualità"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",42],
+  ["A chi dobbiamo la teoria del principio di cooperazione?",["Benveniste","Grice","Greimas","Chomsky"],1,"g","Lezione 46: Paul Grice elaborò la teoria della cooperazione conversazionale.",42],
+  ["A chi dobbiamo l'opera Logic and Content?",["Greimas","Benveniste","Coseriu","Grice"],3,"y","Lezione 46: cita Grice, ma non quest’opera. Il titolo esatto è “Logic and Conversation”.",42],
+  ["Qual è il livello più alto di analisi della linguistica testuale?",["il discorso","il testo","l'enunciato","la proposizione"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto. Attenzione: questa soluzione indica il discorso, mentre nella domanda sull’ordine dei livelli (lezione 42) il livello più alto è il testo. Una delle due è probabilmente sbagliata.",42],
+  ["Cosa riguarda la dimensione diafasica?",["la situazione comunicativa","la localizzazione geografica della lingua","il gruppo sociale","la fase storica di riferimento"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",45],
+  ["Di quale dimensione fanno parte i sottocodici?",["diastratica","diacronica","diafasica","diatopica"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",45],
+  ["Come si può definire il code-switching?",["un cambiamento di varietà","un cambiamento di canale","il processo di decodifica","il processo di codifica"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",45],
+  ["Pronunciare \"rosa\" attraverso una fricativa dentale sorda è una varietà",["diastratica","diatopica","diacronica","diamesica"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",45],
+  ["Di quale variabilità è indice, la presenza di maiuscole?",["diatopica","diamesica","diastratica","diafasica"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",45],
+  ["Che cosa include il repertorio?",["solamente i dialetti e le lingue","dialetti, lingue, varietà","solamente la varietà di una lingua","nessuna delle risposte fornite"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",45],
+  ["Da che cosa dipende il registro?",["dal momento storico","dai parlanti","dal mezzo espressivo","dalla situazione comunicativa"],3,"y","Lezione 7: il registro si adatta all’interlocutore, quindi alla situazione.",45],
+  ["Giorgio mastica un \"cicles\" è una varietà",["diatopica","diamesica","diastratica","diafasica"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",45],
+  ["Quale dimensione interessa di meno al sociolinguista?",["diamesica","diatopica","diacronica","diastratica"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",45],
+  ["Che tipo di varietà rappresenta la \"lingua degli anziani\"?",["diatopica","diafasica","diamesica","diastratica"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",46],
+  ["Di quale dimensione di variabilità la forma di cortesia costituisce un aspetto?",["diamesica","diacronica","diatopica","diafasica"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",46],
+  ["Indicare, tra le seguenti, la parola che ha solamente un morfema lessicale",["posticipare","prefisso","portacenere","pianoforte"],0,"y","Lezioni 28 e 29: qui c’è una sola radice con un prefisso. I composti hanno invece due lessemi.",46],
+  ["In che cosa è soprattutto marcata la lingua che si usa in un'e-mail?",["in diamesia","in diacronia","in diafasia","in diatopia"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",46],
+  ["Quale parola ha solamente un morfema lessicale?",["audiovisivo","vagone-letto","anticipare","lettoscrittura"],2,"y","Lezioni 28 e 29: qui c’è una sola radice con un prefisso. I composti hanno invece due lessemi.",46],
+  ["A quale dimensione di variabilità si riferisce la differenza del lessico fra il Veneto e la Calabria?",["diacronica","diatopica","diafasica","diamesica"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",46],
+  ["A cosa si riferisce la dimensione di variazione diatopica?",["al luogo","al mezzo","al registro","al tempo"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",46],
+  ["A cosa si riferisce la dimensione di variazione diamesica?",["al registro","al mezzo","al tempo","al luogo"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",46],
+  ["A cosa si riferisce la dimensione di variazione diastratica?",["al gruppo sociale","al tempo","al luogo","al registro"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",46],
+  ["Che tipo di varietà rappresenta la \"lingua dei giovani\"?",["diastratica","diafasica","diatopica","diamesica"],0,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",46],
+  ["Qual è l'isoglossa più significativa in Italia? La linea…",["Roma-Napoli","La Spezia-Rimini","Firenze-Rimini","Roma-Bari"],1,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",48],
+  ["Completare la frase: il friulano appartiene al gruppo",["gallo-romanzo","ibero-romanzo","balcano-romanzo","italo-romanzo"],3,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto. Attenzione: la soluzione è dubbia: il friulano di solito è classificato tra le lingue retoromanze, che però non è tra le opzioni.",48],
+  ["Completare la frase: il sardo è",["nessuna delle risposte","un dialetto mediano","una lingua a sé, divisa a sua volta","un dialetto centro-meridionale"],2,"r","Argomento non spiegato nelle dispense di Langella. Soluzione segnata nel paniere corretto.",48]
+];
+const GR_PARTS = [1, 9, 17, 25, 33, 41];
+const grIn = (a) => GROSSO_P.filter(x => x[5] >= a && x[5] < a + 8);
+const GR_LV = { g: ['Verde', 'Nelle dispense o nel paniere di Langella'], y: ['Giallo', 'Non c’è, ma ricavabile'], r: ['Rosso', 'Conoscenze diverse'] };
 const isLing = (p) => /^linguistica generale$/i.test((p.name || '').trim());
 const vGrosso = () => {
-  const n = (c) => GROSSO.filter(x => x[3] === c).length;
-  return `<p class="note" style="margin:16px 0 10px">Domande del paniere della Prof. Grosso, solo per esercitarti: giuste o sbagliate, non cambiano percentuali e conteggi. Le soluzioni vengono da Daypo e non sono ufficiali.</p>
-  <div class="modes">${Object.keys(GR_LV).map(c => `<button class="mode grm gr-${c}" data-act="grosso" data-arg="${c}"><b>${GR_LV[c][0]} · ${n(c)} domande</b><span>${GR_LV[c][1]}</span></button>`).join('')}
-    <button class="mode" data-act="grosso" data-arg="all"><b>Tutte · ${GROSSO.length} domande</b><span>I tre colori mescolati</span></button></div>`;
+  const dots = (l) => Object.keys(GR_LV).map(c => [c, l.filter(x => x[3] === c).length]).filter(x => x[1]).map(([c, n]) => `<b class="grn gr-${c}">${n} ${GR_N[c][n === 1 ? 0 : 1]}</b>`).join(' · ');
+  const modes = (l, k) => `<div class="modes">${Object.keys(GR_LV).map(c => `<button class="mode grm gr-${c}" data-act="grosso" data-arg="${k}:${c}"><b>${GR_LV[c][0]} · ${l.filter(x => x[3] === c).length} domande</b><span>${GR_LV[c][1]}</span></button>`).join('')}
+    <button class="mode" data-act="grosso" data-arg="${k}:all"><b>Tutte · ${l.length} domande</b><span>I tre colori mescolati</span></button></div>`;
+  return `<p class="note" style="margin:16px 0 10px">Paniere della Prof. Grosso, separato da quello di Langella. Serve solo per esercitarti: giuste o sbagliate, non cambiano percentuali e conteggi. Il colore dice se la risposta si trova nel materiale di Langella.</p>
+  <div class="packs">${GR_PARTS.map(a => {
+    const l = grIn(a);
+    return `<button class="pack" data-act="grosso" data-arg="p:${a}" ${l.length ? '' : 'disabled'}><span class="pack-name">Lezione ${a}-${a + 7}</span>
+      <span class="pack-kind">${l.length ? `${l.length} domande: ${dots(l)}` : 'Nessuna domanda nel paniere'}</span></button>`;
+  }).join('')}</div>
+  <details class="qlist donebox" data-key="grcol" ${S.open.has('grcol') ? 'open' : ''}><summary>Esercitati per colore (${GROSSO_P.length})</summary>${modes(GROSSO_P, 'p')}</details>
+  <details class="qlist donebox" data-key="grday" ${S.open.has('grday') ? 'open' : ''}><summary>Altre domande Grosso, da Daypo (${GROSSO.length})</summary>
+    <p class="note" style="margin-top:0">Non hanno il numero di lezione, quindi non si possono dividere in parti. Le soluzioni non sono ufficiali.</p>${modes(GROSSO, 'd')}</details>`;
 };
+const GR_N = { g: ['verde', 'verdi'], y: ['gialla', 'gialle'], r: ['rossa', 'rosse'] };
 const unsure = (q) => q.gr ? ' gr-' + q.gr : UNSURE.has(q.q) ? ' unsure' : '';
 const examOpen = (p) => (isContainer(p) ? unitsOf(p) : [p]).flatMap(u => (u.open || []).filter(q => q.r && openEx(u, q.q)).map(q => ({ q: q.q, r: q.r, d: openEx(u, q.q) })));
 function exExam(d){
@@ -5208,9 +5356,11 @@ const H = {
     setupQ(); S.view = 'quiz'; render();
   },
   /* esercizio sulle domande Grosso: copie nuove a ogni avvio, quindi nessun progresso salvato */
-  grosso(c){
+  /* arg = insieme:filtro · p = paniere corretto, d = Daypo · filtro: g, y, r, all o prima lezione della parte */
+  grosso(arg){
     const p = packOf(S.pid); if (!p) return;
-    const items = GROSSO.filter(x => c === 'all' || x[3] === c).map(([q, o, a, gr, x], i) => ({ id: 'gr' + i, q, o, a, gr, x, r: '', m: true, hint: GR_LV[gr][0] + ' · ' + GR_LV[gr][1], s: { c: 0, w: 0, b: 0, t: 0 } }));
+    const [k, c] = arg.split(':');
+    const items = (+c ? grIn(+c) : (k === 'd' ? GROSSO : GROSSO_P).filter(x => c === 'all' || x[3] === c)).map(([q, o, a, gr, x, l], i) => ({ id: 'gr' + i, q, o, a, gr, x, r: '', m: true, hint: (l ? 'Lezione ' + l + ' · ' : '') + GR_LV[gr][0] + ' · ' + GR_LV[gr][1], s: { c: 0, w: 0, b: 0, t: 0 } }));
     S.session = { pid: p.id, kind: 'grosso', items, list: shuffle(items.map((_, i) => i)), i: 0, res: [] };
     setupQ(); S.view = 'quiz'; render();
   },
