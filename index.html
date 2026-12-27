@@ -422,6 +422,20 @@ input[type=text],input:not([type]),textarea,select,input[type=password],input[ty
 .mini-stat{padding:6px 9px}
 .mini-stat b{font-size:16px}
 .panel + .ygroup{margin-top:16px}
+/* Home: tutta visibile in una schermata di iPhone (375×812 con tacca e barra in basso, due esami in programma) */
+@media (max-width:640px){
+#app header.welcome{padding:8px 12px}#app header.welcome .avatar{width:72px;height:72px}#app header.welcome .brand h1{font-size:27px}#app header.welcome .brand span{font-size:14px;margin-top:3px}
+.exams2{margin-top:6px}.exams2 .nextexam{padding:6px 9px;gap:2px}.exams2 .nextexam em{font-size:12.5px}.exams2 .nxbot small{font-size:11.5px}
+.kpis{margin:6px 0}.kpi{padding:5px 2px 4px}.kpi b{margin-top:0}
+.kpis + .panel{padding:7px 14px}.kpis + .panel small{margin-top:3px}.kpis + .panel .sbar{margin-top:5px}
+.panel ~ .shead{margin:9px 0 5px}
+.ycard{min-height:104px;padding:7px 9px}.ycard .yic{width:25px;height:25px}.ycard .yname{font-size:11px;letter-spacing:0;white-space:nowrap;margin-top:4px}.ycard .ypct{font-size:16px;padding-top:3px}.ycard .bar{margin-top:4px}
+.qbtn{padding:6px 3px;gap:3px}.qbtn .qi{width:29px;height:29px}.qbtn .qi .ico{width:17px;height:17px}
+}
+/* Progressi: tutte le materie in una schermata di iPhone */
+.prog{gap:7px}.prog .scard{padding:8px 12px;gap:4px}.prog .scard h3{font-size:15px}
+.prog .grid2{gap:6px}.prog .grid2.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.prog .mini-stat{padding:4px 8px}.prog .mini-stat b{font-size:15px;line-height:1.25}.prog .mini-stat span{display:block;font-size:12px;line-height:1.3}
 input[type=date]{min-height:42px;padding:8px 10px}
 img,video,audio,table,pre{max-width:100%}
 /* intestazione con foto grande */
@@ -446,6 +460,7 @@ span.ltag{cursor:default}
 .memrow{margin-top:12px;flex-wrap:wrap}
 /* esercizi delle domande aperte */
 .sbar{display:flex;gap:4px;margin-top:8px}
+.sbarp{display:flex;gap:4px;margin-top:2px}.sbarp span{flex:1;text-align:center;font:700 10px/1.2 "Nunito",system-ui,sans-serif}
 .sbar>span{flex:1;height:10px;border-radius:10px;background:color-mix(in srgb,var(--c) 28%,#1B2A55);overflow:hidden}
 .sbar i{display:block;height:100%;border-radius:10px;background:var(--c)}
 .exw.sel{background:var(--orange);border-color:var(--orange);color:#101A38}
@@ -1200,10 +1215,11 @@ const lessonPairs = (p) => (isContainer(p) ? unitsOf(p) : [p]).flatMap(u => less
 
 /* Progresso complessivo: un tratto per materia, colorato solo per la parte già imparata. */
 const BAR_COL = ['#FFA52E', '#4FD1A5', '#8FB3FF', '#E58CFF', '#FFE066', '#FF8A8A'];
-/* Solo i colori, senza nomi, nello stesso ordine degli elenchi (byPriority). */
+/* Solo i colori e, sotto, la percentuale in piccolo: senza nomi, nello stesso ordine degli elenchi (byPriority). */
 function subjectBar(tops){
   const t = [...tops].sort(byPriority).map(p => [p, totals(isContainer(p) ? unitsOf(p) : [p]).pct]);
-  return '<div class="sbar" role="img" aria-label="' + t.map(([p, n]) => esc(p.name) + ' ' + n + '%').join(', ') + '">' + t.map(([p, n], i) => '<span style="--c:' + BAR_COL[i % BAR_COL.length] + '"><i style="width:' + n + '%"></i></span>').join('') + '</div>';
+  return '<div class="sbar" role="img" aria-label="' + t.map(([p, n]) => esc(p.name) + ' ' + n + '%').join(', ') + '">' + t.map(([p, n], i) => '<span style="--c:' + BAR_COL[i % BAR_COL.length] + '"><i style="width:' + n + '%"></i></span>').join('') + '</div>'
+    + '<div class="sbarp" aria-hidden="true">' + t.map(([, n], i) => '<span style="color:' + BAR_COL[i % BAR_COL.length] + '">' + n + '%</span>').join('') + '</div>';
 }
 function vHome(){
   S.examNo = null;
@@ -1278,14 +1294,14 @@ function vProgress(){
   const all = totals(S.packs);
   const groups = YEARS.map((label, i) => {
     const packs = packsOfYear(i + 1).sort(byPriority); if (!packs.length) return '';
-    return '<div class="ygroup" style="--c:' + yearColor(i + 1) + '"><i></i>' + label + '</div><div class="slist">' + packs.map(p => {
+    return '<div class="ygroup" style="--c:' + yearColor(i + 1) + '"><i></i>' + label + '</div><div class="slist prog">' + packs.map(p => {
       const fam = familyOf(p), t = totals(fam), pairs = lessonPairs(p), ld = pairs.filter(([u, n]) => lessonProgress(u, n).done).length;
       const g = fam.flatMap(u => u.glossary || []), gs = glossStats(g);
       return '<div class="scard" style="--c:' + subColor(p) + '"><h3>' + esc(p.name) + (p.examDone ? ' · ' + doneTxt(p) : '') + '</h3>'
-        + '<span class="bar"><span style="width:' + t.pct + '%"></span></span><div class="grid2">'
-        + '<div class="mini-stat"><b>' + t.learned + '/' + t.total + '</b><span>domande imparate (' + t.pct + '%)</span></div>'
+        + '<span class="bar"><span style="width:' + t.pct + '%"></span></span><div class="grid2' + (g.length ? ' g3' : '') + '">'
+        + '<div class="mini-stat"><b>' + t.learned + '/' + t.total + '</b><span>' + (g.length ? 'domande' : 'domande imparate') + ' (' + t.pct + '%)</span></div>'
         + '<div class="mini-stat"><b>' + ld + '/' + pairs.length + '</b><span>lezioni fatte</span></div>'
-        + (g.length ? '<div class="mini-stat"><b>' + gs.learned + '/' + g.length + '</b><span>termini imparati</span></div>' : '')
+        + (g.length ? '<div class="mini-stat"><b>' + gs.learned + '/' + g.length + '</b><span>termini</span></div>' : '')
         + '</div></div>';
     }).join('') + '</div>';
   }).join('');
