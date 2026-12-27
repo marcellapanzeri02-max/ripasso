@@ -426,6 +426,17 @@ input[type=text],input:not([type]),textarea,select,input[type=password],input[ty
 .ycard{min-height:104px;padding:7px 9px}.ycard .yic{width:25px;height:25px}.ycard .yname{font-size:11px;letter-spacing:0;white-space:nowrap;margin-top:4px}.ycard .ypct{font-size:16px;padding-top:3px}.ycard .bar{margin-top:4px}
 .qbtn{padding:6px 3px;gap:3px}.qbtn .qi{width:29px;height:29px}.qbtn .qi .ico{width:17px;height:17px}
 }
+@media (max-width:640px){#app:has(header.welcome),#app:has(.prog){padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))}}
+/* Home sull'iPhone 17 (402×874) e più grandi: più spazio, sempre in una schermata */
+@media (min-width:400px) and (max-width:640px) and (min-height:800px){
+#app header.welcome{padding:11px 14px}#app header.welcome .avatar{width:88px;height:88px}#app header.welcome .brand h1{font-size:31px}#app header.welcome .brand span{font-size:15.5px;margin-top:4px}
+.exams2{margin-top:8px}.exams2 .nextexam{padding:8px 11px;gap:3px}.exams2 .nextexam b{font-size:15px}.exams2 .nextexam em{font-size:13px}.exams2 .nxbot small{font-size:12px}
+.kpis{margin:8px 0}.kpi{padding:7px 2px 6px}.kpi b{font-size:21px}.kpi span{font-size:12px}
+.kpis + .panel{padding:9px 15px}.kpis + .panel .ptop{font-size:16px}.kpis + .panel small{font-size:13px}.sbarp span{font-size:11px}
+.panel ~ .shead{margin:11px 0 6px;font-size:17px}
+.ycard{min-height:120px;padding:9px 10px}.ycard .yic{width:28px;height:28px}.ycard .yname{font-size:12px}.ycard .ymeta{font-size:12px}.ycard .ypct{font-size:18px}
+.qbtn{padding:9px 3px;gap:5px;font-size:12.5px}.qbtn .qi{width:36px;height:36px}.qbtn .qi .ico{width:20px;height:20px}
+}
 /* Progressi: tutte le materie in una schermata di iPhone */
 .prog{gap:7px}.prog .scard{padding:8px 12px;gap:4px}.prog .scard h3{font-size:15px}
 .prog .grid2{gap:6px}.prog .grid2.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
