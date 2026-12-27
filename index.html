@@ -274,7 +274,7 @@ input[type=password],input[type=search]{width:100%;font:inherit;color:var(--ink)
 .ycard .ypct{font:900 19px/1 "Nunito",system-ui,sans-serif;margin-top:auto;padding-top:6px}
 .ycard .bar{width:100%;height:6px;background:rgba(255,255,255,.22);margin-top:5px}
 .ycard .bar>span{background:#FFC46B}
-.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .qbtn{display:grid;justify-items:center;gap:7px;padding:12px 4px 11px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink);font:800 12.5px/1.15 "Nunito",system-ui,sans-serif;cursor:pointer;text-align:center;transition:transform .15s ease,background .15s ease}
 .qbtn .qi{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--q) 20%,transparent);color:var(--q)}
 .qbtn:active{transform:scale(.94);background:var(--card2)}
@@ -286,11 +286,6 @@ input[type=password],input[type=search]{width:100%;font:inherit;color:var(--ink)
 .scard .btn{min-height:44px;font-size:15px}
 .ygroup{display:flex;align-items:center;gap:8px;font:800 15px "Nunito",system-ui,sans-serif;color:var(--muted);margin:20px 0 10px;letter-spacing:.04em}
 .ygroup i{width:10px;height:10px;border-radius:50%;background:var(--c)}
-.nextl{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:transform .15s}
-.nextl:active{transform:scale(.98)}
-.nextl b{display:block;font:800 16px "Nunito",system-ui,sans-serif}
-.nextl small{display:block;color:var(--muted);font-size:13px}
-.nextl .ico{margin-left:auto;color:var(--c)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mini-stat{background:rgba(255,255,255,.04);border-radius:12px;padding:8px 10px}
 .mini-stat b{display:block;font:900 18px "Nunito",system-ui,sans-serif}
@@ -299,7 +294,7 @@ input[type=date]{width:100%;font:inherit;color:var(--ink);background:var(--paper
 .datefield{display:grid;gap:4px;font-size:14px;color:var(--muted);font-weight:700}
 .plan{font-size:15px;margin:2px 0 0}
 .plan b{color:var(--orange)}
-#nav{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(5,1fr);max-width:640px;margin:0 auto;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:rgba(16,26,56,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(4,1fr);max-width:640px;margin:0 auto;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:rgba(16,26,56,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
 @media (min-width:641px){#nav{border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0}}
 #nav[hidden]{display:none}
 #nav button{position:relative;display:grid;justify-items:center;gap:4px;padding:7px 0 5px;background:none;border:0;color:var(--muted);font:800 11px/1 "Nunito",system-ui,sans-serif;cursor:pointer;transition:color .15s}
@@ -416,12 +411,11 @@ input[type=text],input:not([type]),textarea,select,input[type=password],input[ty
 .scard h3{font-size:16px}
 .scard .meta{font-size:13px}
 .scard .btn{min-height:40px;font-size:14px}
-.nextl{padding:9px 12px}
-.nextl b{font-size:15px}
 .ygroup{margin:14px 0 8px;font-size:13.5px}
 .mini-stat{padding:6px 9px}
 .mini-stat b{font-size:16px}
 .panel + .ygroup{margin-top:16px}
+.exrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}#app .exrow .btn{padding:6px 4px;font-size:13.5px}
 /* Home: tutta visibile in una schermata di iPhone (375×812 con tacca e barra in basso, due esami in programma) */
 @media (max-width:640px){
 #app header.welcome{padding:8px 12px}#app header.welcome .avatar{width:72px;height:72px}#app header.welcome .brand h1{font-size:27px}#app header.welcome .brand span{font-size:14px;margin-top:3px}
@@ -1235,7 +1229,7 @@ function vHome(){
         : '<span class="ymeta">Nessuna materia</span>')
       + '</button>';
   }).join('');
-  const quick = [['study', 'sun', 'Studio oggi', '#FFA52E'], ['ripasso', 'repeat', 'Ripasso', '#4FD1A5'], ['progress', 'chart', 'Statistiche', '#8FB3FF'], ['exams', 'plan', 'Piano di studio', '#C58CFF']]
+  const quick = [['subjects', 'open', 'Lezioni', '#FFA52E'], ['exams', 'repeat', 'Ripasso ed esami', '#4FD1A5'], ['progress', 'chart', 'Statistiche', '#8FB3FF']]
     .map(([act, ic, label, c]) => '<button class="qbtn" style="--q:' + c + '" data-act="' + act + '"><span class="qi">' + ico(ic) + '</span>' + label + '</button>').join('');
   return '<header class="welcome">' + AVATAR + '<div class="brand"><h1>MARCY</h1><span>Back to University</span></div>'
     + '<button class="iconbtn" data-act="settings" aria-label="Impostazioni">' + ico('gear') + '</button></header>'
@@ -1264,31 +1258,6 @@ function vSubjects(){
   return '<h2 class="title">Materie</h2>' + (groups || '<div class="empty">Ancora nessuna materia. Apri un anno da «Home» per crearne una.</div>');
 }
 
-/* Studio: la prossima lezione da fare di ogni materia, poi il ripasso delle lezioni fatte. */
-function vStudy(){
-  const tops = topPacks().filter(p => !p.examDone).sort(byPriority);
-  const cards = tops.map(p => {
-    const pairs = lessonPairs(p); if (!pairs.length) return '';
-    const done = pairs.filter(([u, n]) => lessonProgress(u, n).done).length, nx = pairs.find(([u, n]) => !lessonProgress(u, n).done);
-    const pct = Math.round(done / pairs.length * 100);
-    let row;
-    if (nx){ const [u, n] = nx, L = pretestOf(u, n); row = '<button class="nextl" data-act="golesson" data-arg="' + p.id + '|' + u.id + ':' + n + '"><span><b>Lezione ' + n + '</b><small>' + (L && L.title ? esc(L.title) : 'Prossima lezione da fare') + '</small></span>' + ico('next') + '</button>'; }
-    else row = '<p class="meta">Hai completato tutte le lezioni.</p>';
-    return '<div class="scard" style="--c:' + subColor(p) + '"><h3>' + esc(p.name) + '</h3><span class="meta">' + done + ' di ' + pairs.length + ' lezioni fatte</span><span class="bar"><span style="width:' + pct + '%"></span></span>' + row + '</div>';
-  }).join('');
-  const rev = tops.map(p => {
-    const r = reviewItems(p), n = paniereItems(p).length;
-    if (!r.items.length && !n) return '';
-    return '<div class="scard" style="--c:' + subColor(p) + '"><h3>' + esc(p.name) + '</h3><div class="row">'
-      + '<button class="btn primary" data-act="greview" data-arg="' + p.id + '" ' + (r.items.length ? '' : 'disabled') + '>' + (r.items.length ? 'Ripassa ' + r.items.length + ' domande' : 'Nessuna lezione fatta') + '</button>'
-      + '<button class="btn ghost" data-act="gexam" data-arg="' + p.id + '" ' + (n ? '' : 'disabled') + '>Prova d’esame</button></div>'
-      + '<p class="meta">' + (r.items.length ? 'Domande delle ' + r.lessons + ' lezioni fatte, in ordine casuale.' : 'Completa una lezione per sbloccare il ripasso.') + (n ? ' Prova d’esame: ' + Math.min(EXAM_N, n) + ' domande dal paniere' + (examOpen(p).length ? ' e ' + EXAM_OPEN + ' domande aperte con esercizi' : '') + ', ' + EXAM_MIN + ' minuti.' : '') + '</p></div>';
-  }).join('');
-  return '<h2 class="title">Studio</h2>'
-    + '<h3 class="shead" style="margin-top:4px">Studio oggi</h3><div class="slist">' + (cards || '<div class="empty">Nessuna lezione da studiare.</div>') + '</div>'
-    + '<h3 class="shead" id="ripasso">Ripasso</h3><div class="slist">' + (rev || '<div class="empty">Il ripasso si sblocca quando completi le prime lezioni.</div>') + '</div>';
-}
-
 /* Progressi: domande, lezioni e termini di ogni materia, dai dati salvati. */
 function vProgress(){
   const all = totals(S.packs);
@@ -1315,7 +1284,7 @@ function vExams(){
   S.examNo = null;
   const tops = topPacks().sort((a, b) => ((a.examDone ? 1 : 0) - (b.examDone ? 1 : 0)) || (a.examDate || '9999').localeCompare(b.examDate || '9999') || byPriority(a, b));
   const cards = tops.map(p => {
-    const pairs = lessonPairs(p), left = pairs.filter(([u, n]) => !lessonProgress(u, n).done).length, n = paniereItems(p).length;
+    const pairs = lessonPairs(p), left = pairs.filter(([u, n]) => !lessonProgress(u, n).done).length, n = paniereItems(p).length, r = p.examDone ? null : reviewItems(p);
     let plan;
     if (p.examDone) plan = '<p class="plan">' + doneTxt(p) + '</p>' + voteField(p);
     else if (p.examDate){
@@ -1326,15 +1295,18 @@ function vExams(){
     return '<div class="scard" style="--c:' + subColor(p) + '"><h3>' + esc(p.name) + '</h3>'
       + (p.examDone ? '' : '<label class="datefield">Data dell’esame<input type="date" class="exdate" data-pid="' + p.id + '" value="' + (p.examDate || '') + '"></label>')
       + plan
-      + (n && !p.examDone ? '<p class="meta">Prova d’esame: ' + Math.min(EXAM_N, n) + ' domande chiuse' + (examOpen(p).length ? ' e ' + EXAM_OPEN + ' aperte con esercizi' : '') + ', ' + EXAM_MIN + ' minuti.</p>' : '')
-      + '<div class="row"><button class="btn ghost" data-act="open" data-arg="' + p.id + '">Apri materia</button>' + (n && !p.examDone ? '<button class="btn primary" data-act="gexam" data-arg="' + p.id + '">Prova d’esame</button>' : '') + '</div></div>';
+      + (r ? '<p class="meta">' + (r.items.length ? 'Ripasso: ' + r.items.length + ' domande dalle ' + r.lessons + ' lezioni fatte.' : 'Il ripasso si sblocca quando completi una lezione.')
+        + (n ? ' Prova d’esame: ' + Math.min(EXAM_N, n) + ' domande chiuse' + (examOpen(p).length ? ' e ' + EXAM_OPEN + ' aperte con esercizi' : '') + ', ' + EXAM_MIN + ' minuti.' : '') + '</p>' : '')
+      + '<div class="row exrow"><button class="btn ghost" data-act="open" data-arg="' + p.id + '">Apri materia</button>'
+      + (r ? '<button class="btn ghost" data-act="greview" data-arg="' + p.id + '" ' + (r.items.length ? '' : 'disabled') + '>Ripasso</button>' : '')
+      + (n && r ? '<button class="btn primary" data-act="gexam" data-arg="' + p.id + '">Prova d’esame</button>' : '') + '</div></div>';
   }).join('');
-  return '<h2 class="title">Esami</h2><p class="note" style="margin-top:-8px">Piano di studio: imposta la data di ogni esame e ti dico quante lezioni fare al giorno.</p>'
+  return '<h2 class="title">Esami</h2><p class="note" style="margin-top:-8px">Piano di studio: imposta la data di ogni esame e ti dico quante lezioni fare al giorno. Da qui parti anche con il ripasso e la prova d’esame.</p>'
     + '<div class="slist">' + (cards || '<div class="empty">Ancora nessuna materia.</div>') + '</div>';
 }
 
 /* Barra di navigazione in basso. */
-const NAV = [['home', 'home', 'Home'], ['subjects', 'layers', 'Materie'], ['study', 'open', 'Studio'], ['progress', 'chart', 'Progressi'], ['exams', 'cap', 'Esami']];
+const NAV = [['home', 'home', 'Home'], ['subjects', 'layers', 'Materie'], ['progress', 'chart', 'Progressi'], ['exams', 'cap', 'Esami']];
 const navOf = (v) => ({ year: 'subjects', pack: 'subjects', lesson: 'subjects', add: 'subjects', answers: 'subjects', edit: 'subjects', gadd: 'subjects', gedit: 'subjects', openlist: 'subjects', settings: 'home' })[v] || v;
 function renderNav(){
   const nav = $('#nav'); if (!nav) return;
@@ -5102,7 +5074,6 @@ function render(){
   switch (S.view){
     case 'home': html = vHome(); break;
     case 'subjects': html = vSubjects(); break;
-    case 'study': html = vStudy(); break;
     case 'progress': html = vProgress(); break;
     case 'exams': html = vExams(); break;
     case 'year': html = vYear(); break;
@@ -5134,8 +5105,6 @@ function render(){
 const H = {
   home(){ S.session = null; S.view = 'home'; render(); },
   subjects(){ S.session = null; S.view = 'subjects'; render(); },
-  study(){ S.session = null; S.view = 'study'; render(); },
-  ripasso(){ S.session = null; S.view = 'study'; render(); const r = $('#ripasso'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   progress(){ S.session = null; S.view = 'progress'; render(); },
   exams(){ S.session = null; S.view = 'exams'; render(); },
   golesson(arg){ const [top, rest] = String(arg).split('|'); S.pid = top; S.part = 'lessons'; H.lesson(rest); },
