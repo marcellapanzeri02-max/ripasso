@@ -415,6 +415,9 @@ input[type=text],input:not([type]),textarea,select,input[type=password],input[ty
 .mini-stat{padding:6px 9px}
 .mini-stat b{font-size:16px}
 .panel + .ygroup{margin-top:16px}
+details>*{box-sizing:border-box}details.exd{display:block;padding:0}.exd summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:11px 14px;cursor:pointer;list-style:none}
+.exd summary::-webkit-details-marker{display:none}.exd summary::after{content:"";flex:none;width:9px;height:9px;margin:-4px 4px 0 0;border:solid var(--muted);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}.exd[open] summary::after{transform:rotate(-135deg);margin-top:6px}
+.exd summary h3{margin:0 0 3px}.exd summary .meta b{color:var(--orange)}.exbody{display:grid;gap:6px;padding:0 14px 13px}
 .exrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}#app .exrow .btn{padding:6px 4px;font-size:13.5px}
 /* Home: tutta visibile in una schermata di iPhone (375×812 con tacca e barra in basso, due esami in programma) */
 @media (max-width:640px){
@@ -1297,22 +1300,25 @@ function vExams(){
   const cards = tops.map(p => {
     const pairs = lessonPairs(p), left = pairs.filter(([u, n]) => !lessonProgress(u, n).done).length, n = paniereItems(p).length, r = p.examDone ? null : reviewItems(p);
     let plan;
-    if (p.examDone) plan = '<p class="plan">' + doneTxt(p) + '</p>' + voteField(p);
+    if (p.examDone) plan = voteField(p);
     else if (p.examDate){
       const d = daysTo(p.examDate);
       if (d < 0) plan = '<p class="plan">La data è passata: se l’hai dato, segnalo nella pagina della materia.</p>';
       else plan = '<p class="plan">Esame ' + inDays(d) + '. ' + (pairs.length ? (left ? 'Mancano <b>' + left + '</b> lezioni' + (d > 0 ? ': circa <b>' + Math.ceil(left / d) + '</b> al giorno.' : '.') : 'Tutte le lezioni sono fatte: ripassa!') : '') + '</p>';
     } else plan = '<p class="meta">' + (pairs.length ? left + ' lezioni da fare su ' + pairs.length + '. ' : '') + 'Imposta la data per avere il piano di studio.</p>';
-    return '<div class="scard" style="--c:' + subColor(p) + '"><h3>' + esc(p.name) + '</h3>'
+    /* tendina: chiusa mostra nome e data, aperta piano, ripasso e prova */
+    const dd = p.examDate ? daysTo(p.examDate) : null, key = 'ex:' + p.id;
+    const when = p.examDone ? doneTxt(p) : dd === null ? 'Data da impostare' : fmtDate(p.examDate) + (dd < 0 ? ' · data passata' : ' · <b>' + inDays(dd) + '</b>');
+    return '<details class="scard exd" data-key="' + key + '" style="--c:' + subColor(p) + '"' + (S.open.has(key) ? ' open' : '') + '><summary><span><h3>' + esc(p.name) + '</h3><span class="meta">' + when + '</span></span></summary><div class="exbody">'
       + (p.examDone ? '' : '<label class="datefield">Data dell’esame<input type="date" class="exdate" data-pid="' + p.id + '" value="' + (p.examDate || '') + '"></label>')
       + plan
       + (r ? '<p class="meta">' + (r.items.length ? 'Ripasso: ' + r.items.length + ' domande dalle ' + r.lessons + ' lezioni fatte.' : 'Il ripasso si sblocca quando completi una lezione.')
         + (n ? ' Prova d’esame: ' + Math.min(EXAM_N, n) + ' domande chiuse' + (examOpen(p).length ? ' e ' + EXAM_OPEN + ' aperte con esercizi' : '') + ', ' + EXAM_MIN + ' minuti.' : '') + '</p>' : '')
       + '<div class="row exrow"><button class="btn ghost" data-act="open" data-arg="' + p.id + '">Apri materia</button>'
       + (r ? '<button class="btn ghost" data-act="greview" data-arg="' + p.id + '" ' + (r.items.length ? '' : 'disabled') + '>Ripasso</button>' : '')
-      + (n && r ? '<button class="btn primary" data-act="gexam" data-arg="' + p.id + '">Prova d’esame</button>' : '') + '</div></div>';
+      + (n && r ? '<button class="btn primary" data-act="gexam" data-arg="' + p.id + '">Prova d’esame</button>' : '') + '</div></div></details>';
   }).join('');
-  return '<h2 class="title">Esami</h2><p class="note" style="margin-top:-8px">Piano di studio: imposta la data di ogni esame e ti dico quante lezioni fare al giorno. Da qui parti anche con il ripasso e la prova d’esame.</p>'
+  return '<h2 class="title">Esami</h2><p class="note" style="margin-top:-8px">Tocca una materia per data, piano di studio, ripasso e prova d’esame.</p>'
     + '<div class="slist">' + (cards || '<div class="empty">Ancora nessuna materia.</div>') + '</div>';
 }
 
