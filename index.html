@@ -154,6 +154,7 @@ textarea{resize:vertical;min-height:110px}
 .gr-g{--gr:#4FD17F}.gr-y{--gr:#FFD84D}.gr-r{--gr:#FF5C5C}
 .q[class*=gr-],.review b[class*=gr-],.grm b,.grn{color:var(--gr)!important}
 .grm{border-left:6px solid var(--gr)}
+.grparts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}.grparts button{display:grid;gap:1px;min-height:48px;padding:7px 6px;text-align:center;border:1px solid var(--gr);border-radius:12px;background:var(--card);cursor:pointer}.grparts b{color:var(--gr);font-size:15px}.grparts small{color:var(--muted);font-size:12.5px}
 .donebox .modes{margin:0 0 14px;padding:0}.donebox .mode{width:100%;min-width:0;margin:0;box-sizing:border-box}
 .hlt{color:var(--hl-ink);background:var(--hl);padding:0 .15em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
@@ -4661,7 +4662,7 @@ const vGrosso = () => {
   return `<p class="note" style="margin:16px 0 10px">Domande della Prof. Grosso, separate dal paniere di Langella ma divise secondo gli argomenti delle sue lezioni. Servono solo per esercitarti: giuste o sbagliate, non cambiano percentuali e conteggi.</p>
   <div class="packs">${GR_PARTS.map(a => pack(a, `Lezione ${a}-${a + 7}`)).join('')}${pack(0, 'Argomenti non trattati da Langella')}</div>
   <details class="qlist donebox" data-key="grcol" ${S.open.has('grcol') ? 'open' : ''}><summary>Esercitati per colore (${GR_ALL.length})</summary>
-    <div class="modes">${Object.keys(GR_LV).map(c => `<button class="mode grm gr-${c}" data-act="grosso" data-arg="${c}"><b>${GR_LV[c][0]} · ${GR_ALL.filter(x => x[3] === c).length} domande</b><span>${GR_LV[c][1]}</span></button>`).join('')}
+    <div class="modes">${Object.keys(GR_LV).map(c => `<button class="mode grm gr-${c}" data-act="grosso" data-arg="${c}"><b>${GR_LV[c][0]} · ${GR_ALL.filter(x => x[3] === c).length} domande</b><span>${GR_LV[c][1]}</span></button>${c === 'r' ? '' : `<div class="grparts gr-${c}">${GR_PARTS.map(a => [a, grIn(a).filter(x => x[3] === c).length]).filter(x => x[1]).map(([a, n]) => `<button data-act="grosso" data-arg="${c}${a}" aria-label="${GR_LV[c][0]}, lezione ${a}-${a + 7}, ${n} ${n === 1 ? 'domanda' : 'domande'}"><b>${a}-${a + 7}</b><small>${n} ${n === 1 ? 'domanda' : 'domande'}</small></button>`).join('')}</div>`}`).join('')}
     <button class="mode" data-act="grosso" data-arg="all"><b>Tutte · ${GR_ALL.length} domande</b><span>I tre colori mescolati</span></button></div></details>`;
 };
 const GR_N = { g: ['verde', 'verdi'], y: ['gialla', 'gialle'], r: ['rossa', 'rosse'] };
@@ -5354,10 +5355,10 @@ const H = {
     setupQ(); S.view = 'quiz'; render();
   },
   /* esercizio sulle domande Grosso: copie nuove a ogni avvio, quindi nessun progresso salvato */
-  /* c = colore (g, y, r), all oppure p + parte (p1, p9… p0) */
+  /* c = all, colore (g, y, r), colore + parte (g1, y25) oppure p + parte (p1, p9… p0) */
   grosso(c){
     const p = packOf(S.pid); if (!p) return;
-    const items = (c[0] === 'p' ? grIn(+c.slice(1)) : GR_ALL.filter(x => c === 'all' || x[3] === c)).map(([q, o, a, gr, x, l, src], i) => ({ id: 'gr' + i, q, o, a, gr, x, r: '', m: true, hint: GR_LV[gr][0] + ' · ' + GR_LV[gr][1] + (src ? ' · soluzione da Daypo' : ''), s: { c: 0, w: 0, b: 0, t: 0 } }));
+    const items = (c[0] === 'p' ? grIn(+c.slice(1)) : GR_ALL.filter(x => c === 'all' || (x[3] === c[0] && (c.length === 1 || x[5] === +c.slice(1))))).map(([q, o, a, gr, x, l, src], i) => ({ id: 'gr' + i, q, o, a, gr, x, r: '', m: true, hint: GR_LV[gr][0] + ' · ' + GR_LV[gr][1] + (src ? ' · soluzione da Daypo' : ''), s: { c: 0, w: 0, b: 0, t: 0 } }));
     S.session = { pid: p.id, kind: 'grosso', items, list: shuffle(items.map((_, i) => i)), i: 0, res: [] };
     setupQ(); S.view = 'quiz'; render();
   },
