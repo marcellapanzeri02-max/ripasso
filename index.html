@@ -806,7 +806,16 @@ function normQ(x, forceMarked){
 }
 const keyOf = (q) => q.q.toLowerCase().replace(/\s+/g, ' ').slice(0, 140) + '|' + (q.o[0] || '').toLowerCase().slice(0, 40);
 const isMC = (q) => q.o.length >= 2;
-const keepOrder = (q) => q.o.some(o => /precedent|sopra|tutte le|nessuna delle|entrambe|tutte e|ambedue/i.test(o));
+/* Ordine delle risposte: sempre mescolato, anche con «Tutte le precedenti» (come nei test eCampus).
+   Se la domanda torna, la risposta giusta non resta mai nel posto dell'ultima volta. */
+const LAST_POS = new Map();
+function optOrder(q){
+  const ids = q.o.map((_, i) => i), k = q.q + '|' + q.o[q.a], last = LAST_POS.get(k);
+  let ord = shuffle(ids);
+  for (let n = 0; n < 30 && last !== undefined && ord.indexOf(q.a) === last; n++) ord = shuffle(ids);
+  LAST_POS.set(k, ord.indexOf(q.a));
+  return ord;
+}
 
 /* Lettura senza IA: domande numerate, opzioni A) B) C)…, risposta indicata con «Risposta: B»,
    con un asterisco, con «(corretta)» o in grassetto. */
@@ -1150,7 +1159,7 @@ const itemsOf = (s) => s.items || packOf(s.pid).qs;
 function setupQ(){
   const s = S.session, q = itemsOf(s)[s.list[s.i]];
   Object.assign(s, { flipped: false, checked: [], phase: 'ask', chosen: null, ok: null, why: '', whyBusy: false, fixing: false, draft: '', verdict: null, prev: null, locked: false });
-  s.order = isMC(q) ? (keepOrder(q) ? q.o.map((_, i) => i) : shuffle(q.o.map((_, i) => i))) : [];
+  s.order = isMC(q) ? optOrder(q) : [];
 }
 function applyStat(q, ok){ const s = q.s; if (ok){ s.c++; s.b = Math.min(5, s.b + 1); } else { s.w++; s.b = 0; } s.t = Date.now(); }
 function record(ok, chosen){
