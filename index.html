@@ -1172,6 +1172,9 @@ function record(ok, chosen){
 function nextQ(){
   const s = S.session; s.i++;
   if (s.i >= s.list.length){ s.endedAt = Date.now(); S.view = 'results'; render(); window.scrollTo(0, 0); return; }
+  /* prova d'esame: finite le chiuse, prima delle aperte si vede il voto parziale con gli errori (il tempo si ferma) */
+  const its = itemsOf(s);
+  if (s.timed && its[s.list[s.i]].e && !its[s.list[s.i - 1]].e){ s.pausedAt = Date.now(); S.view = 'midexam'; render(); window.scrollTo(0, 0); return; }
   setupQ(); render(); window.scrollTo(0, 0);
 }
 
@@ -1336,7 +1339,7 @@ const NAV = [['home', 'home', 'Home'], ['subjects', 'layers', 'Materie'], ['prog
 const navOf = (v) => ({ year: 'subjects', pack: 'subjects', lesson: 'subjects', add: 'subjects', answers: 'subjects', edit: 'subjects', gadd: 'subjects', gedit: 'subjects', openlist: 'subjects', settings: 'home' })[v] || v;
 function renderNav(){
   const nav = $('#nav'); if (!nav) return;
-  nav.hidden = ['quiz', 'results', 'loading', 'build'].includes(S.view);
+  nav.hidden = ['quiz', 'midexam', 'results', 'loading', 'build'].includes(S.view);
   const cur = navOf(S.view);
   nav.innerHTML = NAV.map(([v, ic, label]) => '<button data-nav="' + v + '"' + (cur === v ? ' aria-current="page"' : '') + '>' + ico(ic) + '<span>' + label + '</span></button>').join('');
 }
@@ -5063,9 +5066,24 @@ function vQuiz(){
   return `${top}<article class="qcard">${q.hint ? `<p class="note" style="margin:0 0 8px">${esc(q.hint)}</p>` : ''}<p class="q${unsure(q)}">${esc(q.q)}</p>${body}</article>`;
 }
 
+/* Errori nelle domande chiuse della prova: risposta data e risposta giusta */
+function examWrong(s, title){
+  const wrong = s.res.filter(r => r.ok === false);
+  return wrong.length ? `<h3 class="sec">${title}</h3><ol class="review">${wrong.map(r => { const q = itemsOf(s)[r.qi]; return `<li><p><b class="${unsure(q).trim()}">${esc(q.q)}</b></p>${r.chosen != null ? `<p class="yours">La tua: ${esc(q.o[r.chosen])}</p>` : ''}<p class="ans">Giusta: <span class="hlt">${esc(q.o[q.a])}</span></p></li>`; }).join('')}</ol>` : '';
+}
+/* A metà prova: voto delle domande chiuse ed errori, poi le domande aperte */
+function vMidExam(){
+  const s = S.session, right = s.res.filter(r => r.ok).length, open = s.items.filter(q => q.e).length, total = s.list.length - open, bad = total - right;
+  const go = `<button class="btn primary" data-act="examopenq">${open === 1 ? 'Vai alla domanda aperta' : `Vai alle ${open} domande aperte`}</button>`;
+  return `<div class="result"><p class="note" style="text-align:center;margin:0">Voto delle domande chiuse</p><p class="big">${right}<span>/${total}</span></p>
+    <p class="lede" style="margin:12px auto 0">${bad ? `${bad} ${bad === 1 ? 'errore' : 'errori'}, ${Math.round(right / total * 100)}% di risposte giuste.` : 'Nessun errore: tutte giuste!'}</p>
+    <p class="note" style="text-align:center">${open === 1 ? 'Manca la domanda aperta: vale' : `Mancano le ${open} domande aperte: valgono`} altri ${open * OPEN_PTS} punti. Il tempo è fermo a ${clock(s.deadline - s.pausedAt)}.</p></div>
+  <div class="row">${go}</div>
+  ${examWrong(s, 'I tuoi errori')}
+  <div class="row">${s.res.some(r => r.ok === false) ? go : ''}<button class="btn ghost" data-act="quit">Finisci qui</button></div>`;
+}
 function vExamResults(s, p){
   const right = s.res.filter(r => r.ok).length, open = s.items.filter(q => q.e), done = s.res.length, total = s.list.length - open.length, skipped = total - done;
-  const wrong = s.res.filter(r => r.ok === false);
   const used = Math.min(EXAM_MIN * 60000, (s.endedAt || Date.now()) - (s.deadline - EXAM_MIN * 60000));
   /* Voto: 1 punto per ogni domanda chiusa, OPEN_PTS per ogni aperta (in proporzione agli esercizi giusti). */
   const pts = q => exFrac(q.e) * OPEN_PTS, openPts = open.reduce((a, q) => a + pts(q), 0), max = total + open.length * OPEN_PTS;
@@ -5076,7 +5094,7 @@ function vExamResults(s, p){
     <p class="lede" style="margin:12px auto 0">${msg}</p>
     <p class="note" style="text-align:center">Tempo usato: ${clock(used)} su ${EXAM_MIN}:00${skipped ? ` · ${skipped} ${skipped === 1 ? 'domanda senza risposta' : 'domande senza risposta'}` : ''}</p></div>
   ${open.length ? `<h3 class="sec">Domande aperte</h3>${open.map(q => exReview(q, dec(pts(q)))).join('')}` : ''}
-  ${wrong.length ? `<h3 class="sec">Da rivedere</h3><ol class="review">${wrong.map(r => { const q = itemsOf(s)[r.qi]; return `<li><p><b class="${unsure(q).trim()}">${esc(q.q)}</b></p>${r.chosen != null ? `<p class="yours">La tua: ${esc(q.o[r.chosen])}</p>` : ''}<p class="ans">Giusta: <span class="hlt">${esc(q.o[q.a])}</span></p></li>`; }).join('')}</ol>` : ''}
+  ${examWrong(s, 'Da rivedere')}
   <div class="row"><button class="btn primary" data-act="examall">Rifai la prova</button><button class="btn ghost" data-act="open" data-arg="${p.id}">Torna alla materia</button></div>`;
 }
 function vResults(){
@@ -5115,9 +5133,10 @@ function render(){
     case 'quiz': html = vQuiz(); break;
     case 'openlist': html = vOpen(); break;
     case 'results': html = vResults(); break;
+    case 'midexam': html = vMidExam(); break;
     default: html = '<div class="busy"><div class="spinner" aria-hidden="true"></div><p class="lede" style="margin:0">Apro i tuoi materiali…</p></div>';
   }
-  const cp = ['pack', 'lesson', 'quiz', 'openlist', 'results', 'answers', 'edit', 'gadd', 'gedit', 'build'].includes(S.view) && S.pid ? packOf(S.pid) : null;
+  const cp = ['pack', 'lesson', 'quiz', 'midexam', 'openlist', 'results', 'answers', 'edit', 'gadd', 'gedit', 'build'].includes(S.view) && S.pid ? packOf(S.pid) : null;
   const c = S.view === 'year' ? yearColor(S.year) : cp ? subColor(cp) : '';
   if (c) app.style.setProperty('--c', c); else app.style.removeProperty('--c');
   app.classList.toggle('tinted', !!c);
@@ -5222,7 +5241,7 @@ const H = {
     const p = packOf(id); if (p){ S.year = p.year; for (const x of familyOf(p)) removePack(x); } S.view = 'year'; render(); toast('Materia eliminata');
   },
   quiz(kind){ startQuiz(kind); },
-  quit(){ const s = S.session; if (s && s.timed){ s.endedAt = Date.now(); S.view = 'results'; return render(); } if (s && s.res.length){ S.view = 'results'; } else { S.view = s && ['pre', 'lgloss'].includes(s.kind) ? 'lesson' : 'pack'; S.session = null; } render(); },
+  quit(){ const s = S.session; if (s && s.timed){ s.endedAt = s.pausedAt || Date.now(); S.view = 'results'; return render(); } if (s && s.res.length){ S.view = 'results'; } else { S.view = s && ['pre', 'lgloss'].includes(s.kind) ? 'lesson' : 'pack'; S.session = null; } render(); },
   pick(k){
     const s = S.session, p = packOf(s.pid), qi = s.list[s.i], q = itemsOf(s)[qi];
     const orig = s.order[+k];
@@ -5241,6 +5260,7 @@ const H = {
   },
   fix(){ S.session.fixing = true; render(); },
   next(){ nextQ(); },
+  examopenq(){ const s = S.session; if (!s || !s.pausedAt) return; s.deadline += Date.now() - s.pausedAt; s.pausedAt = 0; setupQ(); S.view = 'quiz'; render(); window.scrollTo(0, 0); },
   async why(){
     const s = S.session, q = itemsOf(s)[s.list[s.i]];
     s.whyBusy = true; render();
