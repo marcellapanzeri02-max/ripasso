@@ -1210,10 +1210,10 @@ const AVATAR = '<img class="avatar" src="img/marcy.webp" alt="" width="96" heigh
 /* Domande dei panieri (imparate = 3 risposte giuste di fila) + domande delle lezioni (imparate = ultima risposta giusta, come per «lezione fatta»). */
 function totals(list){
   const lq = (p) => (p.pretest || []).flatMap(L => L.qs);
-  /* domande del paniere (chiuse), domande delle lezioni e domande aperte (contano come imparate quando le segni «memorizzata») */
+  /* domande del paniere (chiuse), quiz sui termini, domande delle lezioni e domande aperte (contano come imparate quando le segni «memorizzata») */
   const op = (p) => p.open || [];
-  const total = list.reduce((n, p) => n + p.qs.length + lq(p).length + op(p).length, 0);
-  const learned = list.reduce((n, p) => n + stats(p).learned + lq(p).filter(q => q.s && q.s.t && q.s.b >= 1).length + op(p).filter(q => q.mem === true).length, 0);
+  const total = list.reduce((n, p) => n + partStats(p).n + lq(p).length + op(p).length, 0);
+  const learned = list.reduce((n, p) => n + partStats(p).learned + lq(p).filter(q => q.s && q.s.t && q.s.b >= 1).length + op(p).filter(q => q.mem === true).length, 0);
   return { total, learned, pct: total ? Math.round(learned / total * 100) : 0 };
 }
 const topPacks = () => S.packs.filter(p => !p.parent);
@@ -1380,11 +1380,23 @@ function reviewItems(p){
     items.push(...pr.qs);
     for (const t of pr.terms){
       const pool = pr.terms.length >= 4 ? pr.terms : glossOf(p);
-      const o = shuffle([t.t, ...shuffle(pool.filter(x => x !== t && x.t !== t.t).map(x => x.t)).slice(0, 3)]);
-      if (o.length >= 2) items.push({ q: t.d, hint: 'Quale termine corrisponde a questa definizione?', o, a: o.indexOf(t.t), m: true, x: '', r: '', s: t.s });
+      const it = termItem(t, pool);
+      if (isMC(it)) items.push(it);
     }
   }
   return { items, lessons };
+}
+/* Un termine come domanda chiusa: la definizione, 4 termini tra cui scegliere. Il punteggio è quello del termine (t.s), lo stesso in lezione, paniere, ripasso e prova. */
+function termItem(t, pool){
+  const o = shuffle([t.t, ...shuffle(pool.filter(x => x !== t && x.t !== t.t).map(x => x.t)).slice(0, 3)]);
+  return { q: t.d, hint: 'Quale termine corrisponde a questa definizione?', o, a: o.indexOf(t.t), m: true, x: '', r: '', s: t.s };
+}
+/* I termini di una parte del paniere (servono almeno 4 termini per avere 4 risposte) */
+const partTerms = (u) => (u.glossary || []).length >= 4 ? u.glossary : [];
+/* Domande chiuse di una parte = domande del paniere + quiz sui termini */
+function partStats(u){
+  const a = stats(u), g = partTerms(u), b = glossStats(g), n = u.qs.length + g.length;
+  return { n, terms: g.length, seen: n - a.unseen - b.unseen, learned: a.learned + b.learned };
 }
 /* Prova d'esame: EXAM_N domande a scelta multipla prese a caso da tutti i panieri della materia, EXAM_MIN minuti. */
 const EXAM_N = 24, EXAM_MIN = 30;
@@ -1392,7 +1404,7 @@ const paniereItems = (p) => (isContainer(p) ? unitsOf(p) : [p]).flatMap(u => u.q
 const clock = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 /* Paniere: domande chiuse (quiz per parte) o domande aperte (elenco per parte) */
 function qtypeSeg(units){
-  const nc = units.reduce((n, u) => n + u.qs.length, 0), no = units.reduce((n, u) => n + (u.open || []).length, 0);
+  const nc = units.reduce((n, u) => n + partStats(u).n, 0), no = units.reduce((n, u) => n + (u.open || []).length, 0);
   return `<div class="seg tabs" role="radiogroup" aria-label="Tipo di domande" style="margin-top:14px">
     <button role="radio" aria-checked="${S.qtype !== 'open'}" data-act="qtype" data-arg="closed">Domande chiuse<small>${nc} domande</small></button>
     <button role="radio" aria-checked="${S.qtype === 'open'}" data-act="qtype" data-arg="open">Domande aperte<small>${no} domande</small></button>
@@ -1434,12 +1446,12 @@ function vSubject(p){
   }).join('')}</div>${nOpen ? '' : '<div class="empty">Le domande aperte sono in arrivo.</div>'}`;
   }
   else body = `${qtypeSeg(units)}
-  <div class="packs">${units.map(u => {
+  <div class="packs" style="margin-top:12px">${units.map(u => {
     /* una parte è completata quando hai risposto almeno una volta a tutte le sue domande, anche con errori */
-    const st = stats(u), n = u.qs.length, seen = n - st.unseen, done = n > 0 && seen === n, pct = n ? Math.round(seen / n * 100) : 0, lp = n ? Math.round(st.learned / n * 100) : 0;
+    const st = partStats(u), n = st.n, seen = st.seen, done = n > 0 && seen === n, pct = n ? Math.round(seen / n * 100) : 0, lp = n ? Math.round(st.learned / n * 100) : 0;
     return `<button class="pack" data-act="pquiz" data-arg="${u.id}" ${n ? '' : 'disabled'}>
       <span class="pack-name">${done ? '✓ ' : ''}${esc(u.name)}</span>
-      <span class="pack-kind">${n ? (done ? `Completata · ${n} domande · ${lp}% imparate` : `${seen} di ${n} domande fatte · ${lp}% imparate`) : 'Domande in arrivo'}</span>
+      <span class="pack-kind">${n ? (done ? `Completata · ${n} domande · ${lp}% imparate` : `${seen} di ${n} domande fatte · ${lp}% imparate`) + (st.terms ? `<br>${n - st.terms} del paniere + ${st.terms} sui termini` : '') : 'Domande in arrivo'}</span>
       ${n ? `<span class="bar"><span style="width:${pct}%"></span></span>` : ''}</button>`;
   }).join('')}</div>`;
   return head + exam + body + foot;
@@ -4895,10 +4907,7 @@ function startGloss(kind, pool, pid, skind){
   if (!idx.length) return toast('Non ci sono termini per questa scelta');
   const items = idx.map(i => {
     const t = g[i];
-    if (kind === 'mc'){
-      const o = shuffle([t.t, ...shuffle(g.filter(x => x !== t && x.t !== t.t).map(x => x.t)).slice(0, 3)]);
-      return { q: t.d, hint: 'Quale termine corrisponde a questa definizione?', o, a: o.indexOf(t.t), m: true, x: '', r: '', s: t.s };
-    }
+    if (kind === 'mc') return termItem(t, g);
     return { q: t.t, o: [], a: null, m: true, x: '', r: t.d, s: t.s, card: true };
   });
   S.session = { pid: pid || p.id, kind: skind || 'gloss', items, list: items.map((_, i) => i), i: 0, res: [] };
@@ -5104,7 +5113,7 @@ function vResults(){
   const right = graded.filter(r => r.ok).length;
   const wrong = s.res.filter(r => r.ok === false);
   const pct = graded.length ? right / graded.length : 0;
-  const msg = !graded.length ? 'Sessione finita.' : pct >= 0.9 ? 'Ottimo, queste le sai.' : pct >= 0.6 ? 'Buona base: ripassa gli errori qui sotto.' : (s.items && s.kind !== 'grosso' ? 'C’è ancora da lavorare: ripassa i termini qui sotto.' : 'C’è ancora da lavorare: ripassa gli errori qui sotto.');
+  const msg = !graded.length ? 'Sessione finita.' : pct >= 0.9 ? 'Ottimo, queste le sai.' : pct >= 0.6 ? 'Buona base: ripassa gli errori qui sotto.' : (s.items && !['grosso', 'paniere'].includes(s.kind) ? 'C’è ancora da lavorare: ripassa i termini qui sotto.' : 'C’è ancora da lavorare: ripassa gli errori qui sotto.');
   return `<div class="result"><p class="big">${right}<span>/${graded.length}</span></p><p class="lede" style="margin:12px auto 0">${msg}</p></div>
   ${wrong.length ? `<h3 class="sec">Da rivedere</h3><ol class="review">${wrong.map(r => { const q = itemsOf(s)[r.qi]; return `<li><p><b class="${unsure(q).trim()}">${esc(q.q)}</b></p>${isMC(q)
       ? `${r.chosen != null ? `<p class="yours">La tua: ${esc(q.o[r.chosen])}</p>` : ''}<p class="ans">Giusta: <span class="hlt">${esc(q.o[q.a])}</span></p>`
@@ -5310,14 +5319,21 @@ const H = {
   examall(){
     const p = packOf(S.pid), all = paniereItems(p);
     if (!all.length) return toast('Non ci sono ancora domande nei panieri');
-    const items = shuffle(all.slice()).slice(0, EXAM_N)
+    /* un termine a caso per ogni parte che ne ha, il resto dal paniere: sempre EXAM_N domande chiuse, mescolate */
+    const terms = (isContainer(p) ? unitsOf(p) : [p]).map(partTerms).filter(g => g.length).map(g => termItem(shuffle(g.slice())[0], g)).slice(0, EXAM_N);
+    const items = shuffle(shuffle(all.slice()).slice(0, EXAM_N - terms.length).concat(terms))
       .concat(shuffle(examOpen(p)).slice(0, EXAM_OPEN).map(q => ({ q: q.q, r: q.r, o: [], a: null, e: exExam(q.d) })));
     S.session = { pid: p.id, kind: 'exam', timed: true, deadline: Date.now() + EXAM_MIN * 60000, items, list: items.map((_, i) => i), i: 0, res: [] };
     setupQ(); S.view = 'quiz'; render();
   },
   qtype(x){ S.qtype = x === 'open' ? 'open' : 'closed'; render(); },
-  /* domande chiuse di una parte: tutte, nell'ordine del paniere, correzione subito */
-  pquiz(id){ const p = packOf(id); if (!p) return; S.pid = id; S.qtype = 'closed'; startQuiz('all'); },
+  /* domande chiuse di una parte: tutte, nell'ordine del paniere, poi il quiz sui termini; correzione subito */
+  pquiz(id){ const p = packOf(id); if (!p) return; S.pid = id; S.qtype = 'closed';
+    const g = partTerms(p); if (!g.length) return startQuiz('all');
+    const items = p.qs.concat(g.map(t => termItem(t, g)));
+    S.session = { pid: id, kind: 'paniere', items, list: items.map((_, i) => i), i: 0, res: [] };
+    setupQ(); S.view = 'quiz'; render();
+  },
   popen(id){ const p = packOf(id); if (!p) return; S.pid = id; S.qtype = 'open'; H.opentest(); },
   /* Risposta ed Esercizi sulla stessa riga: se ne apre uno alla volta, senza ridisegnare la pagina. */
   oqtab(k, el){
