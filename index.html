@@ -1172,9 +1172,9 @@ function record(ok, chosen){
 function nextQ(){
   const s = S.session; s.i++;
   if (s.i >= s.list.length){ s.endedAt = Date.now(); S.view = 'results'; render(); window.scrollTo(0, 0); return; }
-  /* prova d'esame: finite le chiuse, prima delle aperte si vede il voto parziale con gli errori (il tempo si ferma) */
+  /* prova d'esame: finite le chiuse, e dopo ogni domanda aperta, si vede il risultato con gli errori (il tempo si ferma) */
   const its = itemsOf(s);
-  if (s.timed && its[s.list[s.i]].e && !its[s.list[s.i - 1]].e){ s.pausedAt = Date.now(); S.view = 'midexam'; render(); window.scrollTo(0, 0); return; }
+  if (s.timed && its[s.list[s.i]].e){ s.pausedAt = Date.now(); S.view = 'midexam'; render(); window.scrollTo(0, 0); return; }
   setupQ(); render(); window.scrollTo(0, 0);
 }
 
@@ -4735,10 +4735,11 @@ function exExamInner(e){
     ${e.warn ? `<p class="exmsg">Da completare: ${miss.map(t => EX_TYPES[t]).join(', ')}. Tocca di nuovo per concludere lo stesso.</p>` : ''}
     <button class="btn primary wide" data-act="exnext">${last ? 'Concludi la domanda' : 'Prossimo esercizio'}</button>`;
 }
-function exReview(q, pt){
+/* showBad: gli esercizi con errori sono già aperti */
+function exReview(q, pt, showBad){
   const { d, all } = q.e;
   return `<article class="qcard openq"><p class="q">${esc(q.q)}</p><p class="note" style="margin:4px 0 0">Punti: <b>${pt} su ${OPEN_PTS}</b></p>
-    ${Object.keys(EX_TYPES).map(t => { const [n, g, tot] = exScore(d, all[t]); return `<details class="oqans exrev"><summary>${EX_TYPES[t]}<span class="exsc ${g === tot ? 'ok' : 'bad'}">${n ? `${g} su ${tot}` : 'non fatto'}</span></summary><div class="exbox">${exBody(d, { ...all[t], checked: true })}</div></details>`; }).join('')}
+    ${Object.keys(EX_TYPES).map(t => { const [n, g, tot] = exScore(d, all[t]); return `<details class="oqans exrev"${showBad && g < tot ? ' open' : ''}><summary>${EX_TYPES[t]}<span class="exsc ${g === tot ? 'ok' : 'bad'}">${n ? `${g} su ${tot}` : 'non fatto'}</span></summary><div class="exbox">${exBody(d, { ...all[t], checked: true })}</div></details>`; }).join('')}
     <details class="oqans exrev"><summary>Risposta completa</summary><div class="model"><p>${esc(q.r)}</p></div></details></article>`;
 }
 function exInner(k){
@@ -5096,8 +5097,22 @@ function examWrong(s, title){
   const wrong = s.res.filter(r => r.ok === false);
   return wrong.length ? `<h3 class="sec">${title}</h3><ol class="review">${wrong.map(r => { const q = itemsOf(s)[r.qi]; return `<li><p><b class="${unsure(q).trim()}">${esc(q.q)}</b></p>${r.chosen != null ? `<p class="yours">La tua: ${esc(q.o[r.chosen])}</p>` : ''}<p class="ans">Giusta: <span class="hlt">${esc(q.o[q.a])}</span></p></li>`; }).join('')}</ol>` : '';
 }
+/* Dopo una domanda aperta, se ne manca un'altra: punti presi e correzione degli esercizi */
+function vMidOpen(){
+  const s = S.session, its = itemsOf(s), q = its[s.list[s.i - 1]], dec = n => String(Math.round(n * 10) / 10).replace('.', ','), pt = exFrac(q.e) * OPEN_PTS;
+  const right = s.res.filter(r => r.ok).length, opens = s.list.map(i => its[i]).filter(x => x.e), nOpen = opens.length, closed = s.list.length - nOpen;
+  const done = opens.slice(0, opens.indexOf(q) + 1), left = nOpen - done.length, sofar = right + done.reduce((a, x) => a + exFrac(x.e) * OPEN_PTS, 0);
+  const go = `<button class="btn primary" data-act="examopenq">${left === 1 ? 'Vai all’ultima domanda aperta' : 'Vai alla prossima domanda aperta'}</button>`;
+  return `<div class="result"><p class="note" style="text-align:center;margin:0">Risultato della domanda aperta</p><p class="big">${dec(pt)}<span>/${OPEN_PTS}</span></p>
+    <p class="lede" style="margin:12px auto 0">${pt >= OPEN_PTS - 1e-9 ? 'Tutti gli esercizi giusti!' : pt > 0 ? 'Qui sotto trovi gli errori e la risposta completa.' : 'Nessun punto: rileggi la risposta completa qui sotto.'}</p>
+    <p class="note" style="text-align:center">Finora: ${dec(sofar)} punti su ${closed + done.length * OPEN_PTS}. Il tempo è fermo a ${clock(s.deadline - s.pausedAt)}.</p></div>
+  <div class="row">${go}</div>
+  ${exReview(q, dec(pt), true)}
+  <div class="row">${go}<button class="btn ghost" data-act="quit">Finisci qui</button></div>`;
+}
 /* A metà prova: voto delle domande chiuse ed errori, poi le domande aperte */
 function vMidExam(){
+  if (itemsOf(S.session)[S.session.list[S.session.i - 1]].e) return vMidOpen();
   const s = S.session, right = s.res.filter(r => r.ok).length, open = s.items.filter(q => q.e).length, total = s.list.length - open, bad = total - right;
   const go = `<button class="btn primary" data-act="examopenq">${open === 1 ? 'Vai alla domanda aperta' : `Vai alle ${open} domande aperte`}</button>`;
   return `<div class="result"><p class="note" style="text-align:center;margin:0">Voto delle domande chiuse</p><p class="big">${right}<span>/${total}</span></p>
