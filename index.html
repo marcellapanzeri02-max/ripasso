@@ -415,7 +415,7 @@ input[type=text],input:not([type]),textarea,select,input[type=password],input[ty
 .mini-stat{padding:6px 9px}
 .mini-stat b{font-size:16px}
 .panel + .ygroup{margin-top:16px}
-.packs.duo{grid-template-columns:repeat(2,minmax(0,1fr))}.packs.duo .pack{min-width:0}.duo-h{margin:0;text-align:center;font-size:.85rem;color:var(--muted)}.duo-h b{display:block;font-size:1.5rem;line-height:1.15;color:var(--ink)}.big-pc{display:block;font-size:1.05rem;color:#FFA52E}details>*{box-sizing:border-box}details.exd{display:block;padding:0}.exd summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:11px 14px;cursor:pointer;list-style:none}
+.duo-t{display:grid;grid-template-columns:1fr 1fr;margin-top:12px}.duo-c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px;padding:0 12px 0 14px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c,var(--accent));border-radius:16px}.duo-b{display:grid;gap:3px;min-width:0;min-height:0;margin:0;padding:8px 0 10px;text-align:left;background:none;border:0;border-radius:0;color:inherit;font:inherit;cursor:pointer}.duo-b .bar{margin-top:5px;height:8px;border-radius:0 99px 99px 0}.duo-b:first-child .bar{border-radius:99px 0 0 99px}.duo-b .bar>span{border-radius:0}.duo-h{margin:0;text-align:center;font-size:.85rem;color:var(--muted)}.duo-h b{display:block;font-size:1.5rem;line-height:1.15;color:var(--ink)}.big-pc{display:block;font-size:13px;line-height:1.3;color:#FFA52E}.duo-b .pack-name{font-size:16.5px}.duo-b .pack-kind{font-size:12.5px;line-height:1.3}details>*{box-sizing:border-box}details.exd{display:block;padding:0}.exd summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:11px 14px;cursor:pointer;list-style:none}
 .exd summary::-webkit-details-marker{display:none}.exd summary::after{content:"";flex:none;width:9px;height:9px;margin:-4px 4px 0 0;border:solid var(--muted);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}.exd[open] summary::after{transform:rotate(-135deg);margin-top:6px}
 .exd summary h3{margin:0 0 3px}.exd summary .meta b{color:var(--orange)}.exbody{display:grid;gap:6px;padding:0 14px 13px}
 .exrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}#app .exrow .btn{padding:6px 4px;font-size:13.5px}
@@ -1447,28 +1447,26 @@ function vSubject(p){
   }
   else {
     /* una parte è completata quando hai risposto almeno una volta a tutte le sue domande, anche con errori */
-    const card = (act, u, name, n, st) => {
-      const seen = n - st.unseen, done = n > 0 && seen === n, two = partTerms(u).length, pc = (x) => n ? Math.round(x / n * 100) : 0;
-      /* affiancati: il paniere mostra quanto è stato fatto, i termini quanti sono imparati (3 risposte giuste di fila) */
-      const pct = act === 'pterms' ? pc(st.learned) : pc(seen);
-      const txt = !n ? 'Domande in arrivo' : act === 'pterms' ? `<b class="big-pc">${pct}% imparati</b>${seen} di ${n} fatti`
-        : two ? `<b class="big-pc">${pct}% fatto</b>${seen} di ${n} domande`
-        : (done ? `Completata · ${n} domande` : `${seen} di ${n} domande fatte`) + ` · ${pc(st.learned)}% imparate`;
-      return `<button class="pack" data-act="${act}" data-arg="${u.id}" ${n ? '' : 'disabled'}>
-      <span class="pack-name">${done ? '✓ ' : ''}${esc(name)}</span>
-      <span class="pack-kind">${txt}</span>
-      ${n ? `<span class="bar"><span style="width:${pct}%"></span></span>` : ''}</button>`;
+    const pc = (x, n) => n ? Math.round(x / n * 100) : 0;
+    const card = (u) => {
+      const st = stats(u), n = u.qs.length, seen = n - st.unseen, done = n > 0 && seen === n;
+      return `<button class="pack" data-act="pquiz" data-arg="${u.id}" ${n ? '' : 'disabled'}>
+      <span class="pack-name">${done ? '✓ ' : ''}${esc(u.name)}</span>
+      <span class="pack-kind">${n ? (done ? `Completata · ${n} domande` : `${seen} di ${n} domande fatte`) + ` · ${pc(st.learned, n)}% imparate` : 'Domande in arrivo'}</span>
+      ${n ? `<span class="bar"><span style="width:${pc(seen, n)}%"></span></span>` : ''}</button>`;
     };
-    /* con i termini: due riquadri affiancati per ogni blocco di lezioni, «Paniere 1-8» e «Termini 1-8» */
+    /* con i termini: un solo riquadro per blocco, metà «Paniere 1-8» (quanto fatto) e metà «Termini 1-8» (quanti imparati), con una barra divisa in due */
     const duo = units.some(u => partTerms(u).length);
+    const duoCard = (u) => {
+      const g = partTerms(u), sq = stats(u), sg = glossStats(g), n = u.qs.length, m = g.length, nm = (w) => esc(u.name.replace(/^Lezion[ei]\b/, w));
+      const half = (act, name, tot, seen, pct, word, what) => `<button class="duo-b" data-act="${act}" data-arg="${u.id}" ${tot ? '' : 'disabled'}><span class="pack-name">${tot && seen === tot ? '✓ ' : ''}${name}</span><span class="pack-kind"><b class="big-pc">${pct}% ${word}</b>${seen} di ${tot} ${what}</span><span class="bar"><span style="width:${pct}%"></span></span></button>`;
+      return `<div class="duo-c">${half('pquiz', nm('Paniere'), n, n - sq.unseen, pc(n - sq.unseen, n), 'fatto', 'domande')}${half('pterms', nm('Termini'), m, m - sg.unseen, pc(sg.learned, m), 'imparati', 'fatti')}</div>`;
+    };
     const sum = (l, f) => l.reduce((n, u) => n + f(u), 0), ratio = (x, n) => n ? Math.round(x / n * 100) : 0;
     const nq = sum(units, u => u.qs.length), nt = sum(units, u => partTerms(u).length);
     const tot = duo ? `<p class="duo-h"><b>${ratio(nq - sum(units, u => stats(u).unseen), nq)}%</b> del paniere fatto</p><p class="duo-h"><b>${ratio(sum(units, u => glossStats(partTerms(u)).learned), nt)}%</b> dei termini imparato</p>` : '';
     body = `${qtypeSeg(units)}
-  <div class="packs${duo ? ' duo' : ''}" style="margin-top:12px">${tot}${units.map(u => {
-      const g = partTerms(u), nm = (w) => g.length ? u.name.replace(/^Lezion[ei]\b/, w) : u.name;
-      return card('pquiz', u, nm('Paniere'), u.qs.length, stats(u)) + (g.length ? card('pterms', u, nm('Termini'), g.length, glossStats(g)) : '');
-    }).join('')}</div>`;
+  ${tot ? `<div class="duo-t">${tot}</div>` : ''}<div class="packs" style="margin-top:12px">${units.map(u => partTerms(u).length ? duoCard(u) : card(u)).join('')}</div>`;
   }
   return head + exam + body + foot;
 }
