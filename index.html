@@ -415,7 +415,7 @@ input[type=text],input:not([type]),textarea,select,input[type=password],input[ty
 .mini-stat{padding:6px 9px}
 .mini-stat b{font-size:16px}
 .panel + .ygroup{margin-top:16px}
-details>*{box-sizing:border-box}details.exd{display:block;padding:0}.exd summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:11px 14px;cursor:pointer;list-style:none}
+.packs.duo{grid-template-columns:repeat(2,minmax(0,1fr))}.packs.duo .pack{min-width:0}.duo-h{margin:0;text-align:center;font-size:.85rem;color:var(--muted)}.duo-h b{display:block;font-size:1.5rem;line-height:1.15;color:var(--ink)}.big-pc{display:block;font-size:1.05rem;color:#FFA52E}details>*{box-sizing:border-box}details.exd{display:block;padding:0}.exd summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:11px 14px;cursor:pointer;list-style:none}
 .exd summary::-webkit-details-marker{display:none}.exd summary::after{content:"";flex:none;width:9px;height:9px;margin:-4px 4px 0 0;border:solid var(--muted);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}.exd[open] summary::after{transform:rotate(-135deg);margin-top:6px}
 .exd summary h3{margin:0 0 3px}.exd summary .meta b{color:var(--orange)}.exbody{display:grid;gap:6px;padding:0 14px 13px}
 .exrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}#app .exrow .btn{padding:6px 4px;font-size:13.5px}
@@ -1396,7 +1396,7 @@ const partTerms = (u) => (u.glossary || []).length >= 4 ? u.glossary : [];
 /* Domande chiuse di una parte = domande del paniere + quiz sui termini */
 function partStats(u){
   const a = stats(u), g = partTerms(u), b = glossStats(g), n = u.qs.length + g.length;
-  return { n, terms: g.length, seen: n - a.unseen - b.unseen, learned: a.learned + b.learned };
+  return { n, learned: a.learned + b.learned };
 }
 /* Prova d'esame: EXAM_N domande a scelta multipla prese a caso da tutti i panieri della materia, EXAM_MIN minuti. */
 const EXAM_N = 24, EXAM_MIN = 30;
@@ -1445,15 +1445,31 @@ function vSubject(p){
       ${n ? `<span class="bar"><span style="width:${pct}%"></span></span>` : ''}</button>`;
   }).join('')}</div>${nOpen ? '' : '<div class="empty">Le domande aperte sono in arrivo.</div>'}`;
   }
-  else body = `${qtypeSeg(units)}
-  <div class="packs" style="margin-top:12px">${units.map(u => {
+  else {
     /* una parte è completata quando hai risposto almeno una volta a tutte le sue domande, anche con errori */
-    const st = partStats(u), n = st.n, seen = st.seen, done = n > 0 && seen === n, pct = n ? Math.round(seen / n * 100) : 0, lp = n ? Math.round(st.learned / n * 100) : 0;
-    return `<button class="pack" data-act="pquiz" data-arg="${u.id}" ${n ? '' : 'disabled'}>
-      <span class="pack-name">${done ? '✓ ' : ''}${esc(u.name)}</span>
-      <span class="pack-kind">${n ? (done ? `Completata · ${n} domande · ${lp}% imparate` : `${seen} di ${n} domande fatte · ${lp}% imparate`) + (st.terms ? `<br>${n - st.terms} del paniere + ${st.terms} sui termini` : '') : 'Domande in arrivo'}</span>
+    const card = (act, u, name, n, st) => {
+      const seen = n - st.unseen, done = n > 0 && seen === n, two = partTerms(u).length, pc = (x) => n ? Math.round(x / n * 100) : 0;
+      /* affiancati: il paniere mostra quanto è stato fatto, i termini quanti sono imparati (3 risposte giuste di fila) */
+      const pct = act === 'pterms' ? pc(st.learned) : pc(seen);
+      const txt = !n ? 'Domande in arrivo' : act === 'pterms' ? `<b class="big-pc">${pct}% imparati</b>${seen} di ${n} fatti`
+        : two ? `<b class="big-pc">${pct}% fatto</b>${seen} di ${n} domande`
+        : (done ? `Completata · ${n} domande` : `${seen} di ${n} domande fatte`) + ` · ${pc(st.learned)}% imparate`;
+      return `<button class="pack" data-act="${act}" data-arg="${u.id}" ${n ? '' : 'disabled'}>
+      <span class="pack-name">${done ? '✓ ' : ''}${esc(name)}</span>
+      <span class="pack-kind">${txt}</span>
       ${n ? `<span class="bar"><span style="width:${pct}%"></span></span>` : ''}</button>`;
-  }).join('')}</div>`;
+    };
+    /* con i termini: due riquadri affiancati per ogni blocco di lezioni, «Paniere 1-8» e «Termini 1-8» */
+    const duo = units.some(u => partTerms(u).length);
+    const sum = (l, f) => l.reduce((n, u) => n + f(u), 0), ratio = (x, n) => n ? Math.round(x / n * 100) : 0;
+    const nq = sum(units, u => u.qs.length), nt = sum(units, u => partTerms(u).length);
+    const tot = duo ? `<p class="duo-h"><b>${ratio(nq - sum(units, u => stats(u).unseen), nq)}%</b> del paniere fatto</p><p class="duo-h"><b>${ratio(sum(units, u => glossStats(partTerms(u)).learned), nt)}%</b> dei termini imparato</p>` : '';
+    body = `${qtypeSeg(units)}
+  <div class="packs${duo ? ' duo' : ''}" style="margin-top:12px">${tot}${units.map(u => {
+      const g = partTerms(u), nm = (w) => g.length ? u.name.replace(/^Lezion[ei]\b/, w) : u.name;
+      return card('pquiz', u, nm('Paniere'), u.qs.length, stats(u)) + (g.length ? card('pterms', u, nm('Termini'), g.length, glossStats(g)) : '');
+    }).join('')}</div>`;
+  }
   return head + exam + body + foot;
 }
 
@@ -5327,10 +5343,13 @@ const H = {
     setupQ(); S.view = 'quiz'; render();
   },
   qtype(x){ S.qtype = x === 'open' ? 'open' : 'closed'; render(); },
-  /* domande chiuse di una parte: tutte, nell'ordine del paniere, poi il quiz sui termini; correzione subito */
-  pquiz(id){ const p = packOf(id); if (!p) return; S.pid = id; S.qtype = 'closed';
-    const g = partTerms(p); if (!g.length) return startQuiz('all');
-    const items = p.qs.concat(g.map(t => termItem(t, g)));
+  /* domande chiuse di una parte: tutte, nell'ordine del paniere, correzione subito */
+  pquiz(id){ const p = packOf(id); if (!p) return; S.pid = id; S.qtype = 'closed'; startQuiz('all'); },
+  /* termini di una parte: tutti, nell'ordine dei PDF */
+  pterms(id){
+    const p = packOf(id), g = p ? partTerms(p) : []; if (!g.length) return;
+    S.pid = id; S.qtype = 'closed';
+    const items = pdfOrder(g, g.map((_, i) => i)).map(i => termItem(g[i], g));
     S.session = { pid: id, kind: 'paniere', items, list: items.map((_, i) => i), i: 0, res: [] };
     setupQ(); S.view = 'quiz'; render();
   },
